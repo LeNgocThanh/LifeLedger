@@ -2,6 +2,8 @@ import { createExpenseSchema } from "@qlts/validation";
 
 import { getDatabase } from "@/db/client";
 import { expenseItems, expenseTransactions } from "@/db/schema";
+import { validateExpenseReferences } from "@/lib/authorization";
+import { canWriteToSpace } from "@/lib/authorization-policy";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
 import { calculateExpense, expenseStatusByLabel, listExpensesForSpace } from "@/lib/expenses";
@@ -20,7 +22,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const context = await getCurrentContext();
   if (!context) return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
-  if (context.role === "viewer") return Response.json({ message: "Bạn không có quyền thêm khoản chi." }, { status: 403 });
+  if (!canWriteToSpace(context.role)) return Response.json({ message: "Bạn không có quyền thêm khoản chi." }, { status: 403 });
 
   let body: unknown;
   try { body = await request.json(); } catch {
@@ -36,6 +38,15 @@ export async function POST(request: Request) {
   const input = parsedInput.data;
   if (!await areCatalogItemsAvailable(input.items.map((item) => item.catalogItemId ?? ""))) {
     return Response.json({ message: "Danh mục dùng chung đã chọn không tồn tại hoặc đã ngừng sử dụng." }, { status: 400 });
+  }
+  const referenceIssue = await validateExpenseReferences({
+    spaceId: context.space.id,
+    actorUserId: context.session.user.id,
+    paidByUserId: input.paidByUserId || context.session.user.id,
+    items: input.items,
+  });
+  if (referenceIssue) {
+    return Response.json({ message: "Người thanh toán, tài sản hoặc lịch sử liên kết không thuộc không gian hiện hành." }, { status: 400 });
   }
   const totals = calculateExpense(input.items, input.discountAmount, input.feeAmount, input.actualPaidAmount);
   const transaction = await getDatabase().transaction(async (database) => {

@@ -88,7 +88,7 @@ Khi thông tin tài sản được cập nhật, các không gian có quyền tr
 
 Mỗi tài sản có một `Không gian quản lý gốc`. Không gian này kiểm soát các thao tác quan trọng như quyền sở hữu, chia sẻ, xóa và chuyển quyền quản lý.
 
-Quan hệ tài sản với không gian được lưu riêng, không đặt một `space_id` duy nhất trực tiếp trên tài sản.
+Quan hệ hiển thị tài sản với nhiều không gian được lưu trong `asset_spaces`; tài sản đồng thời giữ `managing_space_id` để xác định duy nhất Không gian quản lý gốc.
 
 ### 6.2. Giới hạn giữa các máy chủ
 
@@ -302,7 +302,7 @@ Mỗi giấy tờ có thể lưu:
 
 Thông tin mô tả giấy tờ và nội dung tệp được tách riêng. Ví dụ, đăng ký xe có thể gồm ảnh mặt trước và mặt sau nhưng vẫn là một giấy tờ.
 
-Tệp không lưu trực tiếp trong PostgreSQL. Hệ thống hỗ trợ:
+Tệp không lưu trực tiếp trong PostgreSQL. Hiện tại hệ thống dùng Cloudinary ở chế độ `authenticated` và PostgreSQL chỉ lưu metadata. Các backend dự kiến bổ sung cho bản tự cài gồm:
 
 - Ổ đĩa cục bộ cho máy tính hoặc NAS.
 - Kho lưu trữ tương thích S3 cho VPS hoặc dịch vụ quản lý.
@@ -479,8 +479,7 @@ Nhật ký không lưu mật khẩu, nội dung tệp hoặc dữ liệu bí m�
 
 ```text
 users
-  │
-  ├──< space_members >── spaces
+  ├──< space_members >── spaces ──< space_invitations
   │                         ├──< expense_transactions
   │                         │          └── expense_items
   │                         │
@@ -507,6 +506,7 @@ Các nhóm thực thể chính:
 | `users` | Danh tính người dùng |
 | `spaces` | Không gian cá nhân hoặc gia đình |
 | `space_members` | Thành viên và vai trò trong không gian |
+| `space_invitations` | Lời mời theo email, vai trò, token và hạn dùng |
 | `asset_types` | Loại tài sản hệ thống hoặc do người dùng tạo |
 | `asset_field_definitions` | Định nghĩa trường tùy chỉnh |
 | `assets` | Thông tin chung của tài sản |
@@ -528,7 +528,7 @@ Các nhóm thực thể chính:
 | `share_links` | Liên kết chia sẻ có kiểm soát |
 | `audit_logs` | Nhật ký thao tác quan trọng |
 
-Đây mới là mô hình khái quát. Tên bảng, khóa, ràng buộc và chỉ mục sẽ được chốt trong tài liệu thiết kế cơ sở dữ liệu sau khi hoàn thành thiết kế luồng sử dụng.
+Các bảng không gian, thành viên, lời mời, tài sản, `asset_spaces`, lịch sử, tài liệu, danh mục và khoản chi đã có trong schema Drizzle. Các thực thể trường tùy chỉnh, quan hệ tài sản, liên kết chia sẻ và audit log trong sơ đồ vẫn là định hướng chưa triển khai.
 
 ## 18. Các màn hình dự kiến trong MVP
 
@@ -589,8 +589,12 @@ Các nhóm thực thể chính:
 
 - Danh sách thành viên.
 - Vai trò và quyền.
+- Tạo Không gian gia đình và chọn không gian hiện hành.
+- Tạo liên kết mời có hạn 7 ngày; người nhận đăng nhập đúng email để chấp nhận.
 - Danh sách tài sản trong không gian.
 - Thêm hoặc gỡ tài sản khỏi không gian.
+
+Lời mời hiện được gửi thủ công bằng cách sao chép liên kết; chưa có dịch vụ gửi email.
 
 ### 18.8. Chia sẻ
 
@@ -613,8 +617,8 @@ Các nhóm thực thể chính:
 
 - Cài trên NAS, VPS hoặc máy tính.
 - Dùng PostgreSQL.
-- Dùng ổ đĩa cục bộ hoặc kho tương thích S3.
-- Web và ứng dụng trong tương lai kết nối tới máy chủ này.
+- Nội dung tệp hiện lưu trên Cloudinary; PostgreSQL chỉ giữ metadata.
+- Web và ứng dụng mobile cùng kết nối tới máy chủ này.
 
 ### 19.2. Dịch vụ được quản lý
 
@@ -632,27 +636,28 @@ Chế độ độc lập trên điện thoại chưa thuộc MVP. Điện thoạ
 
 ## 20. Kiến trúc triển khai MVP
 
-MVP ưu tiên web và máy chủ tự cài đặt:
+Kiến trúc hiện tại:
 
 ```text
-Web responsive
+Web responsive hoặc mobile Expo
       │
       ▼
 API dùng chung
       ├── PostgreSQL
-      └── Kho tệp cục bộ hoặc S3
+      └── Cloudinary (nội dung ảnh/PDF)
 ```
 
-Bản tự cài đặt dự kiến được đóng gói bằng Docker Compose, gồm:
+Bản tự cài đặt đã được đóng gói bằng Docker Compose, gồm:
 
 - Ứng dụng web và API.
 - PostgreSQL.
-- Kho tệp cục bộ mặc định.
-- Tùy chọn kết nối kho tương thích S3.
-- Công cụ sao lưu và khôi phục.
-- Cấu hình để sử dụng tên miền và HTTPS.
+- Container migration chạy trước web.
+- Healthcheck cho PostgreSQL và web/API.
+- Hướng dẫn sao lưu/khôi phục PostgreSQL và cấu hình tên miền, HTTPS.
 
-Web phải responsive để sử dụng tốt trên điện thoại trong thời gian chưa có ứng dụng native.
+Kho tệp cục bộ và S3-compatible chưa được triển khai; bản tự cài hiện vẫn cần cấu hình Cloudinary.
+
+Web vẫn phải responsive; ứng dụng mobile Expo hiện dùng chung API và dữ liệu với web.
 
 ## 21. Sao lưu, khôi phục và di chuyển dữ liệu
 
@@ -698,33 +703,38 @@ Giai đoạn sau có thể triển khai:
 2. Chia sẻ khóa cho thành viên được cấp quyền.
 3. Mã hóa thêm metadata nhạy cảm nếu cần.
 
-## 23. Phạm vi MVP chính thức
+## 23. Phạm vi và trạng thái hiện tại
 
-MVP bao gồm:
+### 23.1. Đã triển khai
 
 - Tài khoản người dùng.
 - Không gian cá nhân và gia đình.
-- Thành viên và phân quyền.
+- Thành viên, lời mời bằng liên kết và vai trò `owner`/`manager`/`viewer`.
 - Một tài sản xuất hiện trong nhiều không gian.
 - Một không gian quản lý gốc cho mỗi tài sản.
-- Quản lý tài sản và thuộc tính linh hoạt.
-- Loại tài sản và trường tùy chỉnh.
-- Đồng sở hữu, tỷ lệ có thể để trống.
-- Tài sản cha, con và liên quan.
+- Quản lý thông tin tài sản cơ bản và thông tin mua hàng.
 - Ảnh, giấy tờ và tệp đính kèm.
 - Lịch sử bảo trì, sửa chữa và nâng cấp.
 - Nhiều khoản chi phí và linh kiện trong một sự kiện.
 - Lịch sử dùng tiền theo dòng thời gian, mỗi giao dịch có nhiều mặt hàng hoặc dịch vụ.
 - Tìm kiếm sâu trong giao dịch và liên kết mặt hàng với tài sản.
-- Tìm kiếm, lọc và sắp xếp.
-- Chia sẻ bằng liên kết có kiểm soát.
-- Quyền tải ảnh và giấy tờ là tùy chọn.
-- Thùng rác 7 ngày.
-- Nhật ký hoạt động quan trọng.
-- Sao lưu, khôi phục và xuất dữ liệu.
+- Tìm kiếm và lọc tài sản; tìm kiếm sâu trong lịch sử và khoản chi.
+- Thùng rác 7 ngày cho khoản chi.
 - Web responsive.
+- Ứng dụng mobile dùng chung API cho tài sản, lịch sử, tài liệu, khoản chi và chọn không gian.
 - Máy chủ có thể tự cài trên NAS, VPS hoặc máy tính.
-- PostgreSQL và kho tệp cục bộ hoặc S3.
+- Docker Compose, migration tự động và hướng dẫn sao lưu/khôi phục PostgreSQL.
+
+### 23.2. Đã chốt nhưng chưa triển khai hoàn chỉnh
+
+- Loại tài sản và trường tùy chỉnh do người dùng tạo.
+- Đồng sở hữu và tỷ lệ sở hữu.
+- Tài sản cha, con và liên quan.
+- Liên kết chia sẻ công khai có mật khẩu, hạn dùng và quyền tải tệp.
+- Thùng rác cho tài sản.
+- Nhật ký hoạt động quan trọng.
+- Xuất/nhập một không gian hoặc một tài sản thành gói dữ liệu độc lập.
+- Kho tệp cục bộ hoặc S3-compatible cho bản tự cài.
 
 ## 24. Ngoài phạm vi MVP
 
@@ -734,7 +744,6 @@ Các nội dung sau được chuyển sang giai đoạn sau:
 - Chuyển quyền tài sản sang chủ mới.
 - Tách lịch sử riêng cho chủ cũ và chủ mới.
 - Chuyển hoặc đồng bộ tài sản giữa hai máy chủ.
-- Ứng dụng điện thoại native.
 - Chế độ SQLite độc lập trên điện thoại.
 - Đồng bộ ngoại tuyến và xử lý xung đột.
 - Mã hóa đầu cuối.
@@ -750,40 +759,39 @@ Trong MVP, bán, cho hoặc chuyển nhượng chỉ được ghi nhận như tr
 
 ## 25. Lộ trình phát triển dự kiến
 
-### Giai đoạn 1: Hoàn thiện thiết kế
+### Giai đoạn 1: Ổn định nền tảng — đã hoàn thành
 
-- Chốt thuật ngữ nghiệp vụ.
-- Thiết kế các màn hình và luồng sử dụng của MVP.
-- Chốt mô hình cơ sở dữ liệu chi tiết.
-- Chốt các quy tắc quyền và bảo mật.
+- Chuẩn hóa monorepo và ứng dụng mobile.
+- Kiểm tra build, typecheck và migration sạch.
+- Sửa các lỗi tương thích Next.js hiện có.
 
-### Giai đoạn 2: Xây dựng MVP web
+### Giai đoạn 2: Quyền và tính toàn vẹn — đã hoàn thành
 
-- Xây API và cơ sở dữ liệu.
-- Xây quản lý tệp.
-- Xây web responsive.
-- Hoàn thiện các chức năng quản lý và tra cứu.
-- Xây sao lưu và khôi phục.
+- Áp dụng quyền ghi cho tài sản, lịch sử, tài liệu và khoản chi.
+- Kiểm tra tham chiếu người thanh toán, tài sản và sự kiện theo không gian.
+- Thêm test cho chính sách quyền, phép tính khoản chi và đồng bộ tài sản.
 
-### Giai đoạn 3: Tự triển khai
+### Giai đoạn 3: Tự triển khai — đã hoàn thành
 
 - Đóng gói Docker Compose.
 - Hỗ trợ NAS, VPS và máy tính.
 - Viết hướng dẫn cài đặt, nâng cấp và sao lưu.
 
-### Giai đoạn 4: Ứng dụng và dữ liệu cục bộ
+### Giai đoạn 4: Không gian gia đình — đã hoàn thành
 
-- Xây ứng dụng điện thoại dùng chung API.
-- Bổ sung chế độ SQLite độc lập.
-- Bổ sung làm việc ngoại tuyến và đồng bộ.
+- Tạo và chọn Không gian gia đình.
+- Mời thành viên, chấp nhận lời mời và quản lý vai trò.
+- Đưa một tài sản vào nhiều không gian.
+- Kiểm tra quyền theo Không gian quản lý gốc.
+- Mobile tạo/chọn không gian và gửi ngữ cảnh không gian tới API.
 
-### Giai đoạn 5: Bảo mật và nghiệp vụ mở rộng
+### Giai đoạn 5: Nghiệp vụ mở rộng — dự kiến
 
-- Mã hóa đầu cuối.
-- Quy trình chuyển nhượng đầy đủ.
-- Nhắc lịch và thông báo.
-- OCR hoặc AI.
-- Định giá và khấu hao.
+- Đồng sở hữu và tỷ lệ sở hữu.
+- Tài sản cha, con và quan hệ liên quan.
+- Loại tài sản và trường tùy chỉnh.
+- Chia sẻ công khai có kiểm soát.
+- Sau đó mới xem xét SQLite/offline, mã hóa đầu cuối, chuyển nhượng, nhắc lịch, OCR và định giá.
 
 ## 26. Các nội dung cần thiết kế tiếp
 
@@ -791,14 +799,14 @@ Tài liệu chi tiết đã có: [Thiết kế MVP: Sơ đồ màn hình và lu�
 
 Trong khi tiếp tục triển khai sản phẩm, cần hoàn thiện:
 
-1. Sơ đồ màn hình và điều hướng.
-2. Luồng thêm tài sản lần đầu.
-3. Luồng thêm sự kiện bảo trì hoặc sửa chữa.
-4. Luồng tạo không gian gia đình và mời thành viên.
-5. Luồng đưa một tài sản vào nhiều không gian.
-6. Luồng tạo và thu hồi liên kết chia sẻ.
-7. Luồng xóa, khôi phục và xóa vĩnh viễn.
-8. Ma trận quyền chi tiết.
-9. Sơ đồ cơ sở dữ liệu và ràng buộc toàn vẹn.
-10. Quy tắc sao lưu, khôi phục và quản lý tệp.
+1. Mô hình đồng sở hữu và tỷ lệ sở hữu.
+2. Luồng tài sản cha, con và tài sản liên quan.
+3. Loại tài sản và trường tùy chỉnh.
+4. Luồng tạo và thu hồi liên kết chia sẻ công khai.
+5. Thùng rác cho tài sản và quy tắc xóa vĩnh viễn.
+6. Nhật ký hoạt động quan trọng.
+7. Gửi email lời mời thay cho việc chỉ sao chép liên kết.
+8. Định dạng xuất/nhập dữ liệu độc lập với PostgreSQL.
+9. Backend tệp cục bộ hoặc S3-compatible.
+10. Thiết kế SQLite/offline và xử lý xung đột sau khi mô hình quyền ổn định.
 

@@ -8,9 +8,10 @@ import { authClient } from "@/lib/auth-client";
 
 type AuthFormProps = {
   mode: "login" | "register";
+  redirectTo?: string;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, redirectTo = "/" }: AuthFormProps) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,7 +44,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      router.push("/");
+      router.push(redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/");
       router.refresh();
     } catch {
       setError("Không thể kết nối tới hệ thống. Vui lòng thử lại.");
@@ -124,7 +125,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         <p className="auth-switch">
           {isRegister ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
-          <Link href={isRegister ? "/login" : "/register"}>
+          <Link href={`${isRegister ? "/login" : "/register"}${redirectTo !== "/" ? `?next=${encodeURIComponent(redirectTo)}` : ""}`}>
             {isRegister ? "Đăng nhập" : "Đăng ký"}
           </Link>
         </p>

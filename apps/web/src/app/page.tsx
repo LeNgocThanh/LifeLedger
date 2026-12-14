@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -22,20 +21,19 @@ import {
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { auth } from "@/lib/auth";
 import { isAdministrator } from "@/lib/administrator";
 import { listAssetsForSpace } from "@/lib/assets";
+import { getCurrentContext } from "@/lib/current-context";
 import { listExpensesForSpace } from "@/lib/expenses";
-import { ensurePersonalSpace } from "@/lib/personal-space";
 import { cn } from "@/lib/utils";
 
 const navItems: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Tổng quan", href: "/", icon: LayoutDashboard },
   { label: "Tài sản", href: "/assets", icon: Package },
   { label: "Lịch sử dùng tiền", href: "/expenses", icon: Receipt },
-  { label: "Không gian", href: "#", icon: Layers },
+  { label: "Không gian", href: "/spaces", icon: Layers },
   { label: "Chia sẻ", href: "#", icon: Share2 },
   { label: "Thùng rác", href: "/expenses?trash=true", icon: Trash2 },
 ];
@@ -136,13 +134,14 @@ function StatCard({
 }
 
 export default async function Home() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const context = await getCurrentContext();
 
-  if (!session) {
+  if (!context) {
     redirect("/login");
   }
 
-  const personalSpace = await ensurePersonalSpace(session.user);
+  const session = context.session;
+  const personalSpace = context.space;
   const [assets, expenses] = await Promise.all([
     listAssetsForSpace(personalSpace.id),
     listExpensesForSpace(personalSpace.id),
@@ -221,8 +220,8 @@ export default async function Home() {
           <span className="text-lg font-semibold tracking-tight">Gia Sản</span>
         </div>
 
-        <button
-          type="button"
+        <Link
+          href="/spaces"
           className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-xs transition-colors hover:bg-accent"
         >
           <Avatar className="size-9 rounded-lg">
@@ -233,7 +232,7 @@ export default async function Home() {
             <strong className="block truncate text-sm font-medium">{personalSpace.name}</strong>
           </span>
           <ChevronsUpDown className="size-4 text-muted-foreground" />
-        </button>
+        </Link>
 
         <nav aria-label="Điều hướng chính" className="flex flex-1 flex-col gap-1">
           {navItems.map((item, index) => {
@@ -271,7 +270,7 @@ export default async function Home() {
           </Avatar>
           <div className="min-w-0 flex-1">
             <strong className="block truncate text-sm font-medium">{session.user.name}</strong>
-            <span className="block text-xs text-muted-foreground">Chủ không gian</span>
+            <span className="block text-xs text-muted-foreground">{context.role === "owner" ? "Chủ không gian" : context.role === "manager" ? "Quản lý" : "Người xem"}</span>
           </div>
           <SignOutButton />
         </div>
@@ -284,12 +283,10 @@ export default async function Home() {
             <p className="text-sm capitalize text-muted-foreground">{dateLabel}</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight">Tổng quan</h1>
           </div>
-          <Button asChild size="lg" className="shadow-sm">
-            <Link href="/assets/new">
-              <Plus className="size-4" />
-              Thêm tài sản
-            </Link>
-          </Button>
+          {context.role !== "viewer" ? <LinkButton href="/assets/new" size="lg" className="shadow-sm">
+            <Plus className="size-4" />
+            Thêm tài sản
+          </LinkButton> : null}
         </header>
 
         {/* Summary */}
@@ -406,9 +403,9 @@ export default async function Home() {
                     <Package className="size-5 text-muted-foreground" />
                   </span>
                   <p className="text-sm text-muted-foreground">Chưa có tài sản nào trong không gian này.</p>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/assets/new">Thêm tài sản đầu tiên</Link>
-                  </Button>
+                  <LinkButton href="/assets/new" variant="outline" size="sm">
+                    Thêm tài sản đầu tiên
+                  </LinkButton>
                 </div>
               ) : null}
             </CardContent>
@@ -442,11 +439,11 @@ export default async function Home() {
             Chi tiêu
           </Link>
           <Link
-            href="/expenses?trash=true"
+            href="/spaces"
             className="flex flex-1 flex-col items-center gap-1 py-1 text-xs text-muted-foreground"
           >
             <MoreHorizontal className="size-5" />
-            Khác
+            Không gian
           </Link>
         </div>
       </nav>

@@ -8,6 +8,7 @@
     "dev:web": "pnpm --filter @qlts/web dev",
     "dev:mobile": "pnpm --filter @qlts/mobile start",
     "build": "turbo build",
+    "test": "turbo test",
     "typecheck": "turbo typecheck",
     "lint": "turbo lint",
     "db:generate": "pnpm --filter @qlts/web db:generate",

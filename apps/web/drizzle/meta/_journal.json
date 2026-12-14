@@ -57,6 +57,13 @@
       "when": 1791792824757,
       "tag": "0007_old_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797225038927,
+      "tag": "0008_strange_cassandra_nova",
+      "breakpoints": true
     }
   ]
 }

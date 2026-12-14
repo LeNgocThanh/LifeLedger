@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { assets } from "@/db/schema";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
 import {
   databaseStatusByLabel,
   getAssetForSpace,
@@ -37,16 +38,18 @@ export async function GET(
     return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
   }
 
-  const [documents, events, purchaseSource] = await Promise.all([
+  const [documents, events, purchaseSource, authorization] = await Promise.all([
     listAssetDocuments(id),
     listAssetEvents(id),
     getAssetPurchaseSource(id, context.space.id),
+    getAssetWriteAuthorization(id, context.space.id, context.session.user.id),
   ]);
 
   return Response.json({
     data: {
       ...asset,
       status: statusLabelByDatabase[asset.status],
+      canManage: authorization?.canWrite ?? false,
       documents: documents.map((document) => ({
         id: document.id,
         documentType: document.documentType,
@@ -82,10 +85,15 @@ export async function PATCH(
     return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
   }
 
-  const existingAsset = await getAssetForSpace(id, context.space.id);
+  const authorization = await getAssetWriteAuthorization(id, context.space.id, context.session.user.id);
+  const existingAsset = authorization?.asset;
 
   if (!existingAsset) {
     return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
+  }
+
+  if (!authorization.canWrite) {
+    return Response.json({ message: "Bạn không có quyền sửa tài sản trong không gian quản lý gốc." }, { status: 403 });
   }
 
   let body: unknown;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AssetEventForm } from "@/components/asset-event-form";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getAssetEvent, getAssetForSpace } from "@/lib/assets";
 import { listCatalogItems } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
@@ -31,6 +32,9 @@ export default async function EditAssetHistoryPage({
   if (!asset || !event) {
     notFound();
   }
+
+  const authorization = await getAssetWriteAuthorization(id, context.space.id, context.session.user.id);
+  if (!authorization?.canWrite) redirect(`/assets/${id}`);
 
   return (
     <main className="form-page">

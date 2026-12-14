@@ -181,6 +181,32 @@ export const spaceMembers = pgTable(
   ],
 );
 
+export const spaceInvitations = pgTable(
+  "space_invitations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    email: varchar("email", { length: 320 }).notNull(),
+    role: spaceMemberRole("role").notNull(),
+    token: uuid("token").defaultRandom().notNull(),
+    invitedByUserId: uuid("invited_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("space_invitations_token_unique").on(table.token),
+    index("space_invitations_space_index").on(table.spaceId),
+    index("space_invitations_email_index").on(table.email),
+  ],
+);
+
 export const assets = pgTable(
   "assets",
   {

@@ -4,9 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AssetDocumentUploader } from "@/components/asset-document-uploader";
-import { Button } from "@/components/ui/button";
+import { AssetSpaceManager } from "@/components/asset-space-manager";
+import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAssetForSpace, getAssetPurchaseSource, listAssetDocuments, listAssetEvents } from "@/lib/assets";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getCurrentContext } from "@/lib/current-context";
 
 function Field({ label, value }: { label: string; value?: ReactNode }) {
@@ -53,11 +55,13 @@ export default async function AssetDetailPage({
   }
 
   const item = asset;
-  const [documents, events, purchaseSource] = await Promise.all([
+  const [documents, events, purchaseSource, authorization] = await Promise.all([
     listAssetDocuments(item.id),
     listAssetEvents(item.id),
     getAssetPurchaseSource(item.id, context.space.id),
+    getAssetWriteAuthorization(item.id, context.space.id, context.session.user.id),
   ]);
+  const canManage = authorization?.canWrite ?? false;
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -74,12 +78,10 @@ export default async function AssetDetailPage({
           <h1 className="text-3xl font-semibold tracking-tight break-words">{item.name}</h1>
           <p className="text-muted-foreground text-sm">{item.location ?? "Chưa ghi vị trí"}</p>
         </div>
-        <Button asChild variant="secondary" className="w-full sm:w-auto">
-          <Link href={`/assets/${item.id}/edit`}>
-            <Pencil />
-            Chỉnh sửa
-          </Link>
-        </Button>
+        {canManage ? <LinkButton href={`/assets/${item.id}/edit`} variant="secondary" className="w-full sm:w-auto">
+          <Pencil />
+          Chỉnh sửa
+        </LinkButton> : null}
       </header>
 
       <section className="grid gap-6 md:grid-cols-2">
@@ -133,12 +135,10 @@ export default async function AssetDetailPage({
               <CardTitle className="text-base">Lịch sử sử dụng và bảo trì</CardTitle>
               <p className="text-muted-foreground text-sm">{events.length} sự kiện</p>
             </div>
-            <Button asChild variant="secondary" size="sm">
-              <Link href={`/assets/${item.id}/history/new`}>
-                <Plus />
-                Thêm lịch sử
-              </Link>
-            </Button>
+            {canManage ? <LinkButton href={`/assets/${item.id}/history/new`} variant="secondary" size="sm">
+              <Plus />
+              Thêm lịch sử
+            </LinkButton> : null}
           </CardHeader>
           <CardContent>
             {events.length > 0 ? (
@@ -214,12 +214,12 @@ export default async function AssetDetailPage({
                             Lần tới: {new Date(event.nextMaintenanceDate).toLocaleDateString("vi-VN")}
                           </small>
                         ) : null}
-                        <Link
+                        {canManage ? <Link
                           href={`/assets/${item.id}/history/${event.id}/edit`}
                           className="text-primary text-xs underline-offset-4 hover:underline"
                         >
                           Chỉnh sửa
-                        </Link>
+                        </Link> : null}
                       </div>
                     </li>
                   );
@@ -237,7 +237,7 @@ export default async function AssetDetailPage({
             <CardTitle className="text-base">Giấy tờ và hình ảnh</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <AssetDocumentUploader assetId={item.id} />
+            {canManage ? <AssetDocumentUploader assetId={item.id} /> : null}
             {documents.length > 0 ? (
               <div className="grid gap-2 sm:grid-cols-2">
                 {documents.map((document) => (
@@ -267,6 +267,15 @@ export default async function AssetDetailPage({
             ) : (
               <EmptyNote>Chưa có giấy tờ hoặc hình ảnh.</EmptyNote>
             )}
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Không gian hiển thị tài sản</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AssetSpaceManager assetId={item.id} />
           </CardContent>
         </Card>
 

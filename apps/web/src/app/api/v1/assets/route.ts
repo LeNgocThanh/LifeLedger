@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { assetOwners, assets, assetSpaces, expenseItems } from "@/db/schema";
+import { canWriteToSpace } from "@/lib/authorization-policy";
 import { databaseStatusByLabel, listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 import { getExpenseItemForSpace } from "@/lib/expenses";
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
   }
 
-  if (context.role === "viewer") {
+  if (!canWriteToSpace(context.role)) {
     return Response.json({ message: "Bạn không có quyền thêm tài sản." }, { status: 403 });
   }
 

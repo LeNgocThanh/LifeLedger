@@ -1,0 +1,116 @@
+export type AssetSummary = {
+  id: string;
+  name: string;
+  type: string;
+  status: string;
+  location?: string;
+  purchasePrice?: number;
+  updatedAt: string;
+};
+
+export type AssetEventItem = {
+  id: string;
+  catalogItemId: string | null;
+  name: string;
+  partNumber: string | null;
+  quantity: string;
+  unit: string | null;
+  unitPrice: string | null;
+  warrantyUntil: string | null;
+  notes: string | null;
+};
+
+export type AssetEvent = {
+  id: string;
+  type: string;
+  occurredAt: string;
+  title: string;
+  description: string | null;
+  serviceProvider: string | null;
+  serviceLocation: string | null;
+  usageValue: string | null;
+  usageUnit: string | null;
+  laborCost: string | null;
+  otherCost: string | null;
+  currency: string;
+  nextMaintenanceDate: string | null;
+  items: AssetEventItem[];
+};
+
+export type AssetDetail = {
+  id: string;
+  canManage: boolean;
+  name: string;
+  type: string;
+  status: string;
+  brand: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  purchaseDate: string | null;
+  purchasePrice: string | null;
+  currency: string;
+  purchasePlace: string | null;
+  purchaseAddress: string | null;
+  sellerPhone: string | null;
+  paymentMethod: string | null;
+  orderNumber: string | null;
+  location: string | null;
+  description: string | null;
+  documents: Array<{
+    id: string;
+    documentType: string;
+    fileName: string;
+    bytes: number;
+  }>;
+  events: AssetEvent[];
+};
+
+export type CatalogItem = {
+  id: string;
+  name: string;
+  category: string | null;
+  brand: string | null;
+  partNumber: string | null;
+  unit: string | null;
+};
+
+export type ExpenseItem = {
+  id: string;
+  catalogItemId: string | null;
+  linkedAssetId: string | null;
+  name: string;
+  category: string | null;
+  quantity: string;
+  unit: string | null;
+  unitPrice: string;
+  discountAmount: string;
+  lineTotal: string;
+  allocatedAmount: string;
+  notes: string | null;
+};
+
+export type ExpenseTransaction = {
+  id: string;
+  title: string;
+  occurredAt: string;
+  merchantName: string | null;
+  merchantAddress: string | null;
+  merchantPhone: string | null;
+  paymentMethod: string | null;
+  orderNumber: string | null;
+  statusLabel: string;
+  currency: string;
+  discountAmount: string;
+  feeAmount: string;
+  expectedTotal: string;
+  actualPaidAmount: string;
+  notes: string | null;
+  items: ExpenseItem[];
+};
+
+export type SpaceSummary = {
+  id: string;
+  name: string;
+  type: "personal" | "family";
+  role: "owner" | "manager" | "viewer";
+};

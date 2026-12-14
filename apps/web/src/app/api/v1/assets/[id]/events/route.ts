@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { assetEventItems, assetEvents, assets } from "@/db/schema";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getAssetForSpace, listAssetEvents } from "@/lib/assets";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
@@ -40,8 +41,16 @@ export async function POST(
 
   const { id } = await params;
 
-  if (!uuidPattern.test(id) || !await getAssetForSpace(id, context.space.id)) {
+  const authorization = uuidPattern.test(id)
+    ? await getAssetWriteAuthorization(id, context.space.id, context.session.user.id)
+    : null;
+
+  if (!authorization) {
     return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
+  }
+
+  if (!authorization.canWrite) {
+    return Response.json({ message: "Bạn không có quyền thêm lịch sử trong không gian quản lý gốc." }, { status: 403 });
   }
 
   let body: unknown;

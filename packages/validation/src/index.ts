@@ -111,3 +111,18 @@ export const createExpenseSchema = z.object({
 
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export const updateExpenseSchema = createExpenseSchema;
+
+export const createSpaceSchema = z.object({
+  name: z.string().trim().min(1, "Tên không gian là bắt buộc.").max(160),
+  defaultCurrency: z.string().trim().length(3).default("VND"),
+  timezone: z.string().trim().min(1).max(100).default("Asia/Bangkok"),
+});
+
+export const createSpaceInvitationSchema = z.object({
+  email: z.email().trim().toLowerCase(),
+  role: z.enum(["manager", "viewer"]).default("viewer"),
+});
+
+export const updateSpaceMemberSchema = z.object({
+  role: z.enum(["owner", "manager", "viewer"]),
+});

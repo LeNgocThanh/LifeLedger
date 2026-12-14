@@ -28,6 +28,10 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Đăng ký, đăng nhập và quản lý phiên đăng nhập.
 - Tự tạo không gian cá nhân cho người dùng mới.
 - Phân quyền cơ bản theo vai trò `owner`, `manager` và `viewer`.
+- Tạo và chọn không gian gia đình hiện hành.
+- Mời thành viên bằng liên kết có thời hạn, đổi vai trò và xóa thành viên.
+- Đưa một tài sản vào nhiều không gian trong cùng cơ sở dữ liệu.
+- Quyền sửa tài sản được kiểm tra theo không gian quản lý gốc.
 - Administrator được xác định bằng danh sách email trong biến môi trường `ADMIN_EMAILS`.
 
 ### Quản lý tài sản
@@ -86,19 +90,19 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 ### Ứng dụng mobile
 
 - Đăng nhập và duy trì phiên native.
+- Tạo, chọn và ghi nhớ không gian hiện hành bằng SecureStore.
 - Danh sách, tìm kiếm, thêm, sửa và xem chi tiết tài sản.
 - Thêm và chỉnh sửa lịch sử tài sản cùng nhiều linh kiện, vật tư.
 - Chọn linh kiện từ danh mục dùng chung.
 - Chọn và tải ảnh hoặc PDF thông qua API server.
 - Danh sách, tìm kiếm, tạo và sửa khoản chi.
 - Khoản chi mobile hỗ trợ nhiều mặt hàng, danh mục dùng chung và liên kết tài sản.
+- Mobile gửi không gian hiện hành tới API; máy chủ vẫn kiểm tra tư cách thành viên và quyền tại không gian quản lý gốc.
 
 ## Phạm vi chưa triển khai hoàn chỉnh
 
 Các nội dung dưới đây thuộc định hướng tiếp theo, chưa nên xem là chức năng hoàn chỉnh của phiên bản hiện tại:
 
-- Không gian gia đình, lời mời thành viên và quản lý thành viên đầy đủ.
-- Một tài sản xuất hiện trong nhiều không gian qua giao diện người dùng.
 - Quản lý đồng sở hữu và tỷ lệ sở hữu.
 - Tài sản cha, tài sản con và quan hệ giữa các tài sản.
 - Loại tài sản và trường thông tin tùy chỉnh do người dùng tạo.
@@ -137,7 +141,7 @@ qlts/
 │   ├── domain/              # Hằng số và kiểu nghiệp vụ dùng chung
 │   └── validation/          # Schema kiểm tra dữ liệu dùng chung
 ├── docs/                    # Kế hoạch sản phẩm và tài liệu kiến trúc
-├── compose.yaml             # PostgreSQL cho môi trường local
+├── compose.yaml             # Web, API và PostgreSQL tự triển khai
 └── turbo.json               # Cấu hình tác vụ monorepo
 ```
 
@@ -237,6 +241,7 @@ pnpm dev:mobile
 | `pnpm dev:web` | Chạy web và API |
 | `pnpm dev:mobile` | Chạy Expo |
 | `pnpm build` | Build toàn bộ monorepo |
+| `pnpm test` | Chạy test chính sách quyền và tính toán nghiệp vụ |
 | `pnpm typecheck` | Kiểm tra TypeScript |
 | `pnpm lint` | Kiểm tra lint |
 | `pnpm db:generate` | Tạo migration Drizzle từ schema |
@@ -257,6 +262,7 @@ Mục tiêu của Gia Sản là cho phép người dùng tự cài toàn bộ h�
 - [Kế hoạch sản phẩm](./docs/ke-hoach-san-pham.md)
 - [Kiến trúc kỹ thuật](./docs/kien-truc-ky-thuat.md)
 - [Thiết kế MVP và luồng thêm tài sản](./docs/thiet-ke-mvp-so-do-man-hinh-va-luong-them-tai-san-dau-tien.md)
+- [Hướng dẫn tự triển khai, nâng cấp và sao lưu](./docs/tu-trien-khai.md)
 
 ## Trạng thái dự án
 

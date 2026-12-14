@@ -1,11 +1,14 @@
 import { updateExpenseSchema } from "@qlts/validation";
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
-import { assets, expenseItems, expenseTransactions } from "@/db/schema";
+import { assets, assetSpaces, expenseItems, expenseTransactions } from "@/db/schema";
+import { validateExpenseReferences } from "@/lib/authorization";
+import { canWriteToSpace } from "@/lib/authorization-policy";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
 import { calculateExpense, expenseStatusByLabel, getExpenseForSpace } from "@/lib/expenses";
+import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -23,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const context = await getCurrentContext();
   if (!context) return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
-  if (context.role === "viewer") return Response.json({ message: "Bạn không có quyền sửa khoản chi." }, { status: 403 });
+  if (!canWriteToSpace(context.role)) return Response.json({ message: "Bạn không có quyền sửa khoản chi." }, { status: 403 });
   const { id } = await params;
   const existing = uuidPattern.test(id) ? await getExpenseForSpace(id, context.space.id) : null;
   if (!existing) return Response.json({ message: "Không tìm thấy khoản chi." }, { status: 404 });
@@ -37,6 +40,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const input = parsedInput.data;
   if (!await areCatalogItemsAvailable(input.items.map((item) => item.catalogItemId ?? ""))) {
     return Response.json({ message: "Danh mục dùng chung đã chọn không tồn tại hoặc đã ngừng sử dụng." }, { status: 400 });
+  }
+  const referenceIssue = await validateExpenseReferences({
+    spaceId: context.space.id,
+    actorUserId: context.session.user.id,
+    paidByUserId: input.paidByUserId || context.session.user.id,
+    items: input.items,
+  });
+  if (referenceIssue) {
+    return Response.json({ message: "Người thanh toán, tài sản hoặc lịch sử liên kết không thuộc không gian hiện hành." }, { status: 400 });
   }
   const totals = calculateExpense(input.items, input.discountAmount, input.feeAmount, input.actualPaidAmount);
   const existingItemsById = new Map(existing.items.map((item) => [item.id, item]));
@@ -117,16 +129,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const linkedAssetId = existingItemsById.get(item.id ?? "")?.linkedAssetId ?? item.linkedAssetId;
       if (linkedAssetId) {
         await database.update(assets).set({
-          purchaseDate: input.occurredAt.slice(0, 10),
-          purchasePrice: totals.allocations[index].toString(),
-          currency: input.currency,
-          purchasePlace: input.merchantName ?? null,
-          purchaseAddress: input.merchantAddress ?? null,
-          sellerPhone: input.merchantPhone ?? null,
-          paymentMethod: input.paymentMethod ?? null,
-          orderNumber: input.orderNumber ?? null,
+          ...buildLinkedAssetPurchaseUpdate(input, totals.allocations[index]),
           updatedAt: new Date(),
-        }).where(eq(assets.id, linkedAssetId));
+        }).where(and(
+          eq(assets.id, linkedAssetId),
+          inArray(
+            assets.id,
+            database
+              .select({ id: assetSpaces.assetId })
+              .from(assetSpaces)
+              .where(eq(assetSpaces.spaceId, context.space.id)),
+          ),
+        ));
       }
     }
 
@@ -141,7 +155,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const context = await getCurrentContext();
   if (!context) return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
-  if (context.role === "viewer") return Response.json({ message: "Bạn không có quyền chuyển khoản chi vào thùng rác." }, { status: 403 });
+  if (!canWriteToSpace(context.role)) return Response.json({ message: "Bạn không có quyền chuyển khoản chi vào thùng rác." }, { status: 403 });
   const { id } = await params;
   const existing = uuidPattern.test(id) ? await getExpenseForSpace(id, context.space.id) : null;
   if (!existing) return Response.json({ message: "Không tìm thấy khoản chi." }, { status: 404 });

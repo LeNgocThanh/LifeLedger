@@ -20,14 +20,15 @@ qlts/
 │   ├── web/                 Next.js, API MVP và schema Drizzle
 │   └── mobile/              React Native với Expo
 ├── packages/
-│   └── domain/              Kiểu dữ liệu và hằng số nghiệp vụ dùng chung
+│   ├── domain/              Kiểu dữ liệu và hằng số nghiệp vụ dùng chung
+│   └── validation/          Schema Zod dùng chung cho web và mobile
 ├── docs/                    Tài liệu sản phẩm và kỹ thuật
 ├── package.json
 ├── pnpm-workspace.yaml
 └── turbo.json
 ```
 
-Các package về kiểm tra dữ liệu, API client và cấu hình sẽ chỉ được tạo khi bắt đầu có nhu cầu thực tế, tránh dựng trước cấu trúc chưa sử dụng.
+Package `validation` đã được tạo khi web và mobile bắt đầu dùng chung quy tắc kiểm tra dữ liệu. API client hiện vẫn nằm riêng trong từng ứng dụng; chỉ tách thành package chung khi hợp đồng API ổn định hơn.
 
 ## Nguyên tắc API
 
@@ -35,7 +36,7 @@ Các package về kiểm tra dữ liệu, API client và cấu hình sẽ chỉ 
 - Server Actions không phải giao diện nghiệp vụ duy nhất.
 - Điểm kiểm tra trạng thái đầu tiên là `GET /api/v1/status`.
 - API trạng thái kiểm tra kết nối PostgreSQL nhưng không trả về chuỗi kết nối hoặc lỗi nội bộ.
-- Hợp đồng API sẽ được tách thành API client dùng chung khi bắt đầu triển khai nghiệp vụ tài sản.
+- Web và mobile đang dùng chung endpoint nghiệp vụ; API client chưa được tách thành package riêng.
 
 ## Nguyên tắc chia sẻ mã nguồn
 
@@ -90,7 +91,7 @@ pnpm --filter @qlts/web db:seed:catalog
 
 Seed danh mục chung lấy người tạo từ tài khoản đầu tiên khớp `ADMIN_EMAILS`, thêm các linh kiện/vật tư phổ biến và có thể chạy lại mà không tạo bản ghi trùng theo tên, nhóm và mã linh kiện.
 
-Schema hiện tại gồm người dùng, xác thực, không gian, thành viên, tài sản, tài liệu, lịch sử tài sản, danh mục linh kiện và lịch sử dùng tiền.
+Schema hiện tại gồm người dùng, xác thực, không gian, thành viên, lời mời, tài sản, quan hệ tài sản–không gian, tài liệu, lịch sử tài sản, danh mục linh kiện và lịch sử dùng tiền.
 
 ## Đăng ký và không gian cá nhân
 
@@ -103,18 +104,33 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Web và mobile không tự xử lý hoặc lưu mật khẩu; cả hai sử dụng API xác thực.
 - Mobile sử dụng plugin Expo của Better Auth; cookie và session được lưu bằng SecureStore, không dùng AsyncStorage cho thông tin xác thực.
 - Mobile gửi cookie lấy từ SecureStore trong header khi gọi API nghiệp vụ.
+- Mobile lưu ID không gian hiện hành riêng trong SecureStore và gửi qua `X-QLTS-Space-Id`; server chỉ chấp nhận khi người dùng thực sự là thành viên.
 - Địa chỉ máy chủ mobile được cấu hình bằng `EXPO_PUBLIC_API_URL`; đây là địa chỉ API công khai, không chứa bí mật.
+
+## Không gian gia đình và quyền quản lý gốc
+
+- Người dùng có thể tạo nhiều Không gian gia đình và chọn một không gian hiện hành.
+- Web lưu lựa chọn bằng cookie HTTP-only; mobile lưu ID không gian bằng SecureStore.
+- `space_members` lưu vai trò `owner`, `manager` hoặc `viewer` theo từng không gian.
+- Lời mời nằm trong `space_invitations`, dùng token ngẫu nhiên, khớp đúng email và hết hạn sau 7 ngày.
+- Lời mời hiện được sao chép và gửi thủ công; chưa tích hợp dịch vụ gửi email.
+- Không gian cá nhân không mời thêm thành viên; lời mời chỉ áp dụng cho Không gian gia đình.
+- `asset_spaces` cho phép một tài sản xuất hiện trong nhiều không gian trong cùng database.
+- `assets.managing_space_id` xác định Không gian quản lý gốc.
+- Thành viên của không gian được chia sẻ có thể xem tài sản. Mọi thao tác sửa tài sản, lịch sử, tài liệu hoặc liên kết tài chính phải tiếp tục kiểm tra vai trò `owner`/`manager` tại Không gian quản lý gốc.
+- Không thể gỡ tài sản khỏi Không gian quản lý gốc. Chuyển Không gian quản lý gốc chưa được triển khai.
+- Chủ không gian có thể đổi vai trò và xóa thành viên; hệ thống không cho xóa hoặc hạ quyền owner cuối cùng.
 
 ## Luồng tài sản đầu tiên
 
 - Chỉ tên tài sản là bắt buộc khi tạo mới.
 - Loại mặc định là `Khác` và trạng thái mặc định là `Đang sử dụng`.
 - Người tạo được ghi nhận là chủ sở hữu, tỷ lệ sở hữu để trống.
-- Tài sản được thêm vào Không gian cá nhân hiện hành và không gian này là không gian quản lý gốc.
+- Tài sản được thêm vào Không gian hiện hành và không gian này trở thành Không gian quản lý gốc.
 - Ngày mua ở tương lai chỉ hiển thị cảnh báo, không chặn lưu.
 - Giá mua âm bị từ chối.
 - Chưa tự tạo sự kiện `Mua tài sản`; quy tắc này cần được chốt khi triển khai lịch sử tài sản.
-- Web sử dụng `GET /api/v1/assets`, `POST /api/v1/assets` và `PATCH /api/v1/assets/:id`; mobile sẽ dùng lại các API này.
+- Web và mobile cùng sử dụng `GET /api/v1/assets`, `POST /api/v1/assets` và `PATCH /api/v1/assets/:id`.
 - Danh sách hỗ trợ tìm theo tên, hãng, model hoặc số serial và lọc theo loại, trạng thái.
 - Thông tin mua gồm nơi mua, địa chỉ, số điện thoại người bán, hình thức thanh toán và mã đơn hàng.
 - Ảnh và giấy tờ được tải lên Cloudinary dưới dạng `authenticated`; PostgreSQL chỉ lưu metadata và định danh Cloudinary.
@@ -123,7 +139,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Cơ chế này chưa phải mã hóa đầu cuối; quản trị viên Cloudinary hoặc người giữ API secret vẫn có khả năng truy cập tệp.
 - Lịch sử tài sản gồm sử dụng, bảo trì/bảo dưỡng, sửa chữa, thay thế linh kiện/vật tư, nâng cấp, kiểm định, sự cố và ghi chú khác.
 - Mỗi sự kiện có thể chứa nhiều linh kiện hoặc vật tư với số lượng, đơn vị, đơn giá, mã linh kiện, ngày hết hạn bảo hành và ghi chú riêng.
-- Tên và mã linh kiện do người dùng nhập được giữ nguyên như dữ liệu lịch sử; giai đoạn sau có thể liên kết chúng với một danh mục chuẩn mà không sửa bản ghi gốc.
+- Tên và mã linh kiện do người dùng nhập được giữ nguyên như dữ liệu snapshot; bản ghi có thể liên kết với danh mục chuẩn mà việc sửa danh mục không làm đổi lịch sử cũ.
 - Tổng chi phí sự kiện được tính từ tiền công, chi phí khác và tổng chi phí linh kiện/vật tư; không lưu thêm một cột tổng dư thừa.
 - Có thể ghi chỉ số sử dụng kèm đơn vị và ngày bảo trì tiếp theo.
 - Tìm kiếm tài sản đi sâu vào tiêu đề/mô tả lịch sử, đơn vị/địa điểm thực hiện và tên, mã, ghi chú linh kiện hoặc vật tư.
@@ -145,7 +161,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Tìm kiếm khoản chi đi sâu vào tên, danh mục và ghi chú của từng mặt hàng.
 - Bản ghi bị xóa mềm có `deleted_at` và `purge_after`; dữ liệu hết hạn 7 ngày được dọn khi truy cập danh sách khoản chi.
 - Owner có toàn quyền; manager được tạo, sửa và xóa mềm; viewer chỉ được xem.
-- Web đã có timeline, form nhiều mặt hàng, chỉnh sửa và thùng rác. Mobile chưa có màn hình lịch sử dùng tiền.
+- Web đã có timeline, form nhiều mặt hàng, chỉnh sửa và thùng rác. Mobile đã có danh sách, tìm kiếm, tạo và sửa khoản chi; thùng rác hiện vẫn được quản lý đầy đủ trên web.
 - Dòng hàng chưa liên kết có thể mở `/assets/new?expenseItemId=:id` để điền sẵn biểu mẫu tài sản từ dữ liệu giao dịch.
 - API tạo và sửa khoản chi trả `itemIds` theo đúng thứ tự gửi lên; form dùng ID của nút submit để lưu khoản chi rồi chuyển tới dòng hàng cần tạo tài sản.
 - `POST /api/v1/assets` nhận `expenseItemId` tùy chọn, kiểm tra dòng hàng thuộc không gian hiện hành, tạo tài sản và cập nhật `expense_items.linked_asset_id` trong cùng transaction.
@@ -180,13 +196,18 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Đã có ứng dụng Expo React Native.
 - Mobile đã có Expo Router, đăng nhập/session native, danh sách tìm kiếm, chi tiết, thêm và chỉnh sửa tài sản.
 - Mobile đã có thêm/chỉnh sửa lịch sử nhiều linh kiện, chọn danh mục chuẩn và tải ảnh/PDF lên Cloudinary thông qua API server.
-- Đã có package domain dùng chung.
-- Đã có giao diện tổng quan đại diện trên web và mobile.
+- Đã có package domain và validation dùng chung.
+- Web đã có dashboard tổng hợp; mobile hiện dùng danh sách tài sản làm màn hình chính sau đăng nhập.
 - Đã có API kiểm tra trạng thái.
 - Đã có cấu hình PostgreSQL, Drizzle ORM và migration có phiên bản.
 - Đã có đăng ký, đăng nhập, session và tự tạo Không gian cá nhân.
+- Đã có tạo/chọn Không gian gia đình, lời mời bằng liên kết, quản lý vai trò và thành viên.
+- Đã có một tài sản xuất hiện trong nhiều không gian và kiểm tra quyền theo Không gian quản lý gốc.
 - Đã có danh sách, tìm kiếm, lọc, thêm mới, chỉnh sửa và trang chi tiết tài sản cơ bản.
 - Đã có tải lên, lưu metadata và tải xuống giấy tờ/ảnh qua Cloudinary.
 - Đã có dòng thời gian và luồng thêm lịch sử sử dụng, bảo trì, sửa chữa cùng nhiều linh kiện/vật tư.
 - Đã có lịch sử dùng tiền trên web với nhiều mặt hàng/dịch vụ, tìm kiếm sâu, chỉnh sửa, phân quyền và thùng rác 7 ngày.
+- Mobile đã có lịch sử dùng tiền và màn hình tạo/chọn không gian hiện hành.
 - Đã có aside dùng chung cho các trang con đã đăng nhập và điều hướng mobile tương ứng.
+- Đã có Dockerfile, hai cấu hình Docker Compose, healthcheck và hướng dẫn cài đặt, nâng cấp, sao lưu/khôi phục PostgreSQL.
+- Đã có test cho chính sách quyền, kiểm tra tham chiếu khoản chi, phân bổ số thực trả và đồng bộ thông tin mua sang tài sản.

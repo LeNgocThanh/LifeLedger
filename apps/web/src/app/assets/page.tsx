@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -111,12 +111,10 @@ export default async function AssetsPage({
             Tìm và quản lý những tài sản trong không gian hiện hành.
           </p>
         </div>
-        <Button asChild className="w-full sm:w-auto">
-          <Link href="/assets/new">
-            <Plus />
-            Thêm tài sản
-          </Link>
-        </Button>
+        <LinkButton href="/assets/new" className="w-full sm:w-auto">
+          <Plus />
+          Thêm tài sản
+        </LinkButton>
       </header>
 
       {/* Filters */}
@@ -157,12 +155,10 @@ export default async function AssetsPage({
               Áp dụng
             </Button>
             {hasFilters ? (
-              <Button asChild variant="ghost">
-                <Link href="/assets">
-                  <X />
-                  Xóa lọc
-                </Link>
-              </Button>
+              <LinkButton href="/assets" variant="ghost">
+                <X />
+                Xóa lọc
+              </LinkButton>
             ) : null}
           </div>
         </form>
@@ -178,12 +174,10 @@ export default async function AssetsPage({
           <p className="text-muted-foreground max-w-md text-sm">
             Thêm tài sản đầu tiên trong chưa đầy một phút. Bạn có thể bổ sung giấy tờ và lịch sử sau.
           </p>
-          <Button asChild className="mt-2">
-            <Link href="/assets/new">
-              <Plus />
-              Thêm tài sản đầu tiên
-            </Link>
-          </Button>
+          <LinkButton href="/assets/new" className="mt-2">
+            <Plus />
+            Thêm tài sản đầu tiên
+          </LinkButton>
         </Card>
       ) : assets.length === 0 ? (
         <Card className="items-center gap-3 border-dashed px-6 py-10 text-center">
@@ -192,9 +186,9 @@ export default async function AssetsPage({
           </div>
           <h2 className="text-lg font-semibold">Không tìm thấy tài sản</h2>
           <p className="text-muted-foreground text-sm">Thử thay đổi từ khóa hoặc bỏ bớt điều kiện lọc.</p>
-          <Button asChild variant="secondary" className="mt-1">
-            <Link href="/assets">Xóa bộ lọc</Link>
-          </Button>
+          <LinkButton href="/assets" variant="secondary" className="mt-1">
+            Xóa bộ lọc
+          </LinkButton>
         </Card>
       ) : (
         <section className="space-y-3">

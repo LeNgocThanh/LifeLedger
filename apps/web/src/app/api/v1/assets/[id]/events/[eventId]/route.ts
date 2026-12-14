@@ -3,7 +3,8 @@ import { and, eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { assetEventItems, assetEvents, assets } from "@/db/schema";
-import { getAssetEvent, getAssetForSpace } from "@/lib/assets";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
+import { getAssetEvent } from "@/lib/assets";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
 
@@ -20,14 +21,20 @@ export async function PATCH(
   }
 
   const { id, eventId } = await params;
+  const authorization = uuidPattern.test(id)
+    ? await getAssetWriteAuthorization(id, context.space.id, context.session.user.id)
+    : null;
 
   if (
-    !uuidPattern.test(id)
+    !authorization
     || !uuidPattern.test(eventId)
-    || !await getAssetForSpace(id, context.space.id)
     || !await getAssetEvent(id, eventId)
   ) {
     return Response.json({ message: "Không tìm thấy lịch sử." }, { status: 404 });
+  }
+
+  if (!authorization.canWrite) {
+    return Response.json({ message: "Bạn không có quyền sửa lịch sử trong không gian quản lý gốc." }, { status: 403 });
   }
 
   let body: unknown;

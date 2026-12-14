@@ -7,6 +7,10 @@ Tài liệu này hoàn thiện hai mục đầu của phần 26 trong kế hoạ
 
 Các điểm tự đề xuất vì kế hoạch chưa chốt được đánh dấu `[Đề xuất]` và được tổng hợp ở cuối tài liệu.
 
+## Trạng thái tài liệu
+
+Sơ đồ dưới đây vừa mô tả phần đã triển khai vừa giữ lại định hướng giao diện dài hạn. Hiện đã có tổng quan, tài sản, lịch sử, giấy tờ, khoản chi, Không gian gia đình, thành viên, vai trò và quản lý tài sản trong nhiều không gian. Liên kết chia sẻ công khai, trường tùy chỉnh, tài sản liên quan, đồng sở hữu, thùng rác tài sản và một số hành vi hỗ trợ nhập liệu vẫn là thiết kế dự kiến.
+
 ## Phần 1. Sơ đồ màn hình và điều hướng
 
 ### 1.1. Nguyên tắc điều hướng
@@ -25,14 +29,13 @@ Các điểm tự đề xuất vì kế hoạch chưa chốt được đánh d�
 Thanh tab dưới:
 
 ```text
-[ Tổng quan ]  [ Tài sản ]  [ + Thêm ]  [ Chi tiêu ]  [ Khác ]
+[ Tổng quan ]  [ Tài sản ]  [ + Thêm ]  [ Chi tiêu ]  [ Không gian ]
 ```
 
-Mục `Khác` chứa:
+Trên web mobile, tab cuối hiện mở trực tiếp Không gian. Các mục sau chưa có điều hướng mobile hoàn chỉnh:
 
 - Liên kết chia sẻ.
 - Thùng rác.
-- Không gian và thành viên.
 - Loại tài sản và trường.
 - Cài đặt.
 
@@ -166,7 +169,7 @@ Chưa đăng nhập
 - Người quản lý thấy đầy đủ chức năng chỉnh sửa nhưng không thấy khu vực nguy hiểm của không gian quản lý gốc.
 - Chủ không gian thấy toàn bộ chức năng theo phạm vi được phép.
 - Với khoản chi, người quản lý được tạo, sửa và đưa vào thùng rác; chỉ chủ không gian được khôi phục hoặc xóa vĩnh viễn; người xem chỉ được xem.
-- Khi tài sản được xem từ một không gian không phải không gian gốc, màn hình chi tiết hiển thị nhãn `Quản lý gốc: [tên không gian]` để giải thích vì sao một số thao tác bị ẩn.
+- Khi tài sản được xem từ không gian được chia sẻ, server vẫn kiểm tra vai trò tại Không gian quản lý gốc; các nút sửa, thêm lịch sử và tải tài liệu được ẩn nếu không có quyền. Nhãn tên Không gian quản lý gốc là cải tiến giao diện chưa triển khai.
 
 ## Phần 2. Luồng thêm tài sản lần đầu
 
@@ -178,7 +181,7 @@ Mục tiêu là giúp người dùng tạo tài sản đầu tiên trong chưa �
 
 ### 2.2. Điều kiện tiên quyết
 
-- `[Đề xuất]` Khi đăng ký, hệ thống tự tạo Không gian cá nhân để người dùng không phải tạo không gian trước khi thêm tài sản.
+- Khi đăng ký, hệ thống tự tạo Không gian cá nhân để người dùng không phải tạo không gian trước khi thêm tài sản.
 - Không gian cá nhân tự động trở thành không gian quản lý gốc của tài sản đầu tiên.
 - Tiền tệ và múi giờ lấy từ không gian, mặc định theo thiết lập tài khoản.
 
@@ -274,7 +277,7 @@ Quy tắc chung:
 - Lỗi hoặc cảnh báo hiển thị ngay tại trường, không đợi tới lúc bấm `Lưu`.
 - Tỷ lệ sở hữu để trống không bị coi là lỗi.
 
-### 2.8. Ảnh và tệp trong lúc thêm
+### 2.8. Ảnh và tệp trong lúc thêm — thiết kế dự kiến
 
 - Trên điện thoại, nút ảnh cho phép chọn `Chụp ảnh` hoặc `Chọn từ thư viện`.
 - Ảnh được tải lên song song và hiển thị tiến trình.
@@ -315,16 +318,18 @@ Tất cả các chức năng này có lối vào từ màn hình chi tiết tài
 
 ## Phần 3. Các điểm cần xác nhận
 
-1. `[Đề xuất]` Tự tạo Không gian cá nhân khi đăng ký. Nếu không áp dụng, luồng đầu tiên cần thêm một bước tạo không gian.
-2. `[Đề xuất]` Chỉ bắt buộc trường Tên. Kế hoạch đã cho phép lưu ít thông tin nhưng chưa chốt trường tối thiểu.
-3. Khi người dùng nhập ngày mua, có tự tạo sự kiện `Mua tài sản` trên dòng thời gian hay không. Đề xuất hiện tại là tự tạo để dòng thời gian không trống, đồng thời phải tránh tạo trùng khi người dùng sửa ngày mua sau này.
-4. Có cung cấp danh sách tài sản `Tất cả không gian` hay không. Nếu có, hệ thống phải khử trùng lặp vì một tài sản có thể thuộc nhiều không gian.
-5. Trên điện thoại, `Liên kết chia sẻ` và `Thùng rác` hiện được đặt trong mục `Khác` vì ít dùng hơn tài sản. Nếu đưa Chia sẻ lên thanh tab chính thì phải thay thế một mục hiện tại.
+1. Đã chốt và triển khai: tự tạo Không gian cá nhân khi đăng ký.
+2. Đã chốt và triển khai: chỉ bắt buộc tên tài sản; loại mặc định `Khác`, trạng thái mặc định `Đang sử dụng`.
+3. Hiện chưa tự tạo sự kiện `Mua tài sản` khi nhập ngày mua.
+4. Chưa có danh sách `Tất cả không gian`; người dùng chọn từng không gian hiện hành để xem dữ liệu.
+5. Tab cuối trên mobile hiện dành cho Không gian; liên kết chia sẻ và thùng rác chưa có điều hướng mobile đầy đủ.
 
 ## Phần 4. Nội dung thiết kế tiếp theo
 
-Hai nội dung tiếp theo cần thiết kế:
+Luồng thêm/sửa sự kiện bảo trì và Không gian gia đình đã được triển khai. Nội dung thiết kế tiếp theo:
 
-1. Luồng thêm sự kiện bảo trì hoặc sửa chữa tại S09.
-2. Luồng tạo không gian gia đình tại S14.
+1. Đồng sở hữu và tỷ lệ sở hữu.
+2. Tài sản cha, con và quan hệ liên quan.
+3. Loại tài sản và trường tùy chỉnh.
+4. Liên kết chia sẻ công khai có kiểm soát.
 

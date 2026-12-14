@@ -3,7 +3,7 @@ import type { UploadApiResponse } from "cloudinary";
 
 import { getDatabase } from "@/db/client";
 import { assetDocuments } from "@/db/schema";
-import { getAssetForSpace } from "@/lib/assets";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getCloudinary } from "@/lib/cloudinary";
 import { getCurrentContext } from "@/lib/current-context";
 
@@ -27,9 +27,16 @@ export async function POST(
   }
 
   const { id } = await params;
+  const authorization = uuidPattern.test(id)
+    ? await getAssetWriteAuthorization(id, context.space.id, context.session.user.id)
+    : null;
 
-  if (!uuidPattern.test(id) || !await getAssetForSpace(id, context.space.id)) {
+  if (!authorization) {
     return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
+  }
+
+  if (!authorization.canWrite) {
+    return Response.json({ message: "Bạn không có quyền tải giấy tờ trong không gian quản lý gốc." }, { status: 403 });
   }
 
   let formData: FormData;
@@ -82,7 +89,7 @@ export async function POST(
     uploaded = await new Promise<UploadApiResponse>((resolve, reject) => {
       cloudinary.uploader.upload_stream(
         {
-          folder: `qlts/${context.space.id}/${id}`,
+          folder: `qlts/${authorization.asset.managingSpaceId}/${id}`,
           resource_type: "auto",
           type: "authenticated",
           unique_filename: true,

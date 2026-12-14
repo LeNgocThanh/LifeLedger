@@ -10,7 +10,7 @@ const navItems = [
   { label: "Tổng quan", href: "/" },
   { label: "Tài sản", href: "/assets" },
   { label: "Lịch sử chi", href: "/expenses" },
-  { label: "Không gian", href: "#" },
+  { label: "Không gian", href: "/spaces" },
   { label: "Chia sẻ", href: "#" },
   { label: "Thùng rác", href: "/expenses?trash=true" },
 ];
@@ -58,14 +58,14 @@ export function AppFrame({ children, context }: AppFrameProps) {
           <span>Tài Sản</span>
         </Link>
 
-        <button className="space-switcher" type="button">
+        <Link className="space-switcher" href="/spaces">
           <span className="space-avatar" aria-hidden="true">N</span>
           <span>
             <small>Không gian hiện hành</small>
             <strong>{context.spaceName}</strong>
           </span>
           <span aria-hidden="true">⌄</span>
-        </button>
+        </Link>
 
         <nav aria-label="Điều hướng chính">
           {navItems.map((item) => (
@@ -99,7 +99,7 @@ export function AppFrame({ children, context }: AppFrameProps) {
           <Link className={pathname.startsWith("/assets") ? "active" : ""} href="/assets">Tài sản</Link>
           <Link aria-label="Thêm tài sản" className="mobile-add-link" href="/assets/new">＋</Link>
           <Link className={pathname.startsWith("/expenses") ? "active" : ""} href="/expenses">Chi tiêu</Link>
-          <Link href="/expenses?trash=true">Khác</Link>
+          <Link className={pathname.startsWith("/spaces") ? "active" : ""} href="/spaces">Không gian</Link>
         </nav>
       </section>
     </div>

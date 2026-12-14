@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AssetForm } from "@/components/asset-form";
+import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getAssetForSpace, getAssetPurchaseSource, statusLabelByDatabase } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 
@@ -29,6 +30,9 @@ export default async function EditAssetPage({
   if (!asset) {
     notFound();
   }
+
+  const authorization = await getAssetWriteAuthorization(id, context.space.id, context.session.user.id);
+  if (!authorization?.canWrite) redirect(`/assets/${id}`);
 
   const purchaseSource = await getAssetPurchaseSource(asset.id, context.space.id);
 

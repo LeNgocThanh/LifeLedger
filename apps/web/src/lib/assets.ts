@@ -136,15 +136,16 @@ export async function getAssetForSpace(assetId: string, spaceId: string) {
   return row?.asset ?? null;
 }
 
-export async function getAssetPurchaseSource(assetId: string, spaceId: string) {
+/**
+ * Khoản chi nguồn có thể thuộc không gian khác với không gian đang mở.
+ * Chỉ hiển thị thông tin khoản chi khi `transaction.spaceId` là không gian hiện hành.
+ */
+export async function getAssetPurchaseSource(assetId: string) {
   const [row] = await getDatabase()
     .select({ item: expenseItems, transaction: expenseTransactions })
     .from(expenseItems)
     .innerJoin(expenseTransactions, eq(expenseTransactions.id, expenseItems.transactionId))
-    .where(and(
-      eq(expenseItems.linkedAssetId, assetId),
-      eq(expenseTransactions.spaceId, spaceId),
-    ))
+    .where(eq(expenseItems.linkedAssetId, assetId))
     .limit(1);
 
   return row ?? null;

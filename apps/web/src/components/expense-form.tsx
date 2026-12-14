@@ -14,7 +14,7 @@ type Values = {
 
 const emptyItem: Item = { catalogItemId: "", name: "", category: "Khác", quantity: 1, unit: "", unitPrice: 0, discountAmount: 0, linkedAssetId: "", notes: "" };
 
-export function ExpenseForm({ expenseId, assets, catalogItems, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; catalogItems: CatalogItem[]; initialValues?: Values }) {
+export function ExpenseForm({ expenseId, assets, catalogItems, defaultOccurredAt, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; catalogItems: CatalogItem[]; defaultOccurredAt?: string; initialValues?: Values }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>(initialValues?.items ?? [{ ...emptyItem }]);
   const [discountAmount, setDiscountAmount] = useState(initialValues?.discountAmount ?? 0);
@@ -22,10 +22,6 @@ export function ExpenseForm({ expenseId, assets, catalogItems, initialValues }: 
   const [actualPaidAmount, setActualPaidAmount] = useState<number | "">(initialValues?.actualPaidAmount ?? "");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [localNow] = useState(() => {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  });
   const expectedTotal = useMemo(() => Math.max(0, items.reduce((sum, item) => sum + item.quantity * item.unitPrice - item.discountAmount, 0) - discountAmount + feeAmount), [items, discountAmount, feeAmount]);
 
   function updateItem(index: number, values: Partial<Item>) {
@@ -84,7 +80,7 @@ export function ExpenseForm({ expenseId, assets, catalogItems, initialValues }: 
         <div className="form-section-heading"><span>01</span><div><h2>Thông tin khoản chi</h2><p>Ghi nhận thời điểm, nơi mua và cách thanh toán.</p></div></div>
         <div className="form-grid">
           <label className="full-field">Nội dung <strong>*</strong><input defaultValue={initialValues?.title} maxLength={200} name="title" placeholder="Ví dụ: Mua máy lọc không khí" required /></label>
-          <label>Thời điểm chi<input defaultValue={initialValues?.occurredAt ?? localNow} name="occurredAt" required type="datetime-local" /></label>
+          <label>Thời điểm chi<input defaultValue={initialValues?.occurredAt ?? defaultOccurredAt} name="occurredAt" required type="datetime-local" /></label>
           <label>Trạng thái<select defaultValue={initialValues?.status ?? "Hoàn tất"} name="status">{EXPENSE_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></label>
           <label>Nơi mua<input defaultValue={initialValues?.merchantName} maxLength={200} name="merchantName" /></label>
           <label>Số điện thoại<input defaultValue={initialValues?.merchantPhone} maxLength={30} name="merchantPhone" /></label>

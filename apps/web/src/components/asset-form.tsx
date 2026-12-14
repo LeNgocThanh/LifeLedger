@@ -26,6 +26,8 @@ type AssetFormProps = {
   assetId?: string;
   expenseItemId?: string;
   sourceExpenseHref?: string;
+  /** Thông tin mua lấy từ khoản chi; không có href khi khoản chi thuộc không gian khác. */
+  isPurchaseLocked?: boolean;
   initialValues?: AssetFormValues;
 };
 
@@ -46,7 +48,7 @@ const emptyValues: AssetFormValues = {
   description: "",
 };
 
-export function AssetForm({ assetId, expenseItemId, sourceExpenseHref, initialValues = emptyValues }: AssetFormProps) {
+export function AssetForm({ assetId, expenseItemId, sourceExpenseHref, isPurchaseLocked = Boolean(sourceExpenseHref), initialValues = emptyValues }: AssetFormProps) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -150,35 +152,35 @@ export function AssetForm({ assetId, expenseItemId, sourceExpenseHref, initialVa
       <details className="form-section">
         <summary>Mua và sở hữu</summary>
         <div className="form-grid details-grid">
-          {sourceExpenseHref ? <p className="field-warning full-field">Thông tin mua được đồng bộ từ khoản chi và chỉ có thể sửa tại <a className="text-button" href={sourceExpenseHref}>khoản chi nguồn</a>.</p> : null}
+          {sourceExpenseHref ? <p className="field-warning full-field">Thông tin mua được đồng bộ từ khoản chi và chỉ có thể sửa tại <a className="text-button" href={sourceExpenseHref}>khoản chi nguồn</a>.</p> : isPurchaseLocked ? <p className="field-warning full-field">Thông tin mua được đồng bộ từ khoản chi thuộc không gian khác nên không thể sửa tại đây.</p> : null}
           <label>
             Ngày mua
-            <input defaultValue={initialValues.purchaseDate} name="purchaseDate" onChange={(event) => setPurchaseDate(event.target.value)} readOnly={Boolean(sourceExpenseHref)} type="date" />
+            <input defaultValue={initialValues.purchaseDate} name="purchaseDate" onChange={(event) => setPurchaseDate(event.target.value)} readOnly={isPurchaseLocked} type="date" />
             {purchaseDate > today ? <small className="field-warning">Ngày mua đang ở tương lai.</small> : null}
           </label>
           <label>
             Giá mua (VND)
-            <input defaultValue={initialValues.purchasePrice} min="0" name="purchasePrice" placeholder="0" readOnly={Boolean(sourceExpenseHref)} step="1000" type="number" />
+            <input defaultValue={initialValues.purchasePrice} min="0" name="purchasePrice" placeholder="0" readOnly={isPurchaseLocked} step="1000" type="number" />
           </label>
           <label>
             Nơi mua
-            <input defaultValue={initialValues.purchasePlace} maxLength={200} name="purchasePlace" placeholder="Tên cửa hàng hoặc người bán" readOnly={Boolean(sourceExpenseHref)} />
+            <input defaultValue={initialValues.purchasePlace} maxLength={200} name="purchasePlace" placeholder="Tên cửa hàng hoặc người bán" readOnly={isPurchaseLocked} />
           </label>
           <label>
             Số điện thoại cửa hàng
-            <input defaultValue={initialValues.sellerPhone} maxLength={30} name="sellerPhone" readOnly={Boolean(sourceExpenseHref)} type="tel" />
+            <input defaultValue={initialValues.sellerPhone} maxLength={30} name="sellerPhone" readOnly={isPurchaseLocked} type="tel" />
           </label>
           <label>
             Hình thức thanh toán
-            <input defaultValue={initialValues.paymentMethod} maxLength={100} name="paymentMethod" placeholder="Tiền mặt, chuyển khoản, thẻ..." readOnly={Boolean(sourceExpenseHref)} />
+            <input defaultValue={initialValues.paymentMethod} maxLength={100} name="paymentMethod" placeholder="Tiền mặt, chuyển khoản, thẻ..." readOnly={isPurchaseLocked} />
           </label>
           <label>
             Mã đơn hàng
-            <input defaultValue={initialValues.orderNumber} maxLength={120} name="orderNumber" readOnly={Boolean(sourceExpenseHref)} />
+            <input defaultValue={initialValues.orderNumber} maxLength={120} name="orderNumber" readOnly={isPurchaseLocked} />
           </label>
           <label className="full-field">
             Địa chỉ mua
-            <textarea defaultValue={initialValues.purchaseAddress} maxLength={500} name="purchaseAddress" readOnly={Boolean(sourceExpenseHref)} rows={3} />
+            <textarea defaultValue={initialValues.purchaseAddress} maxLength={500} name="purchaseAddress" readOnly={isPurchaseLocked} rows={3} />
           </label>
         </div>
       </details>

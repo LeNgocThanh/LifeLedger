@@ -58,10 +58,11 @@ export default async function AssetDetailPage({
   const [documents, events, purchaseSource, authorization] = await Promise.all([
     listAssetDocuments(item.id),
     listAssetEvents(item.id),
-    getAssetPurchaseSource(item.id, context.space.id),
+    getAssetPurchaseSource(item.id),
     getAssetWriteAuthorization(item.id, context.space.id, context.session.user.id),
   ]);
   const canManage = authorization?.canWrite ?? false;
+  const visibleSource = purchaseSource?.transaction.spaceId === context.space.id ? purchaseSource : null;
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -91,7 +92,7 @@ export default async function AssetDetailPage({
             <CardTitle className="text-base">Thông tin cơ bản</CardTitle>
           </CardHeader>
           <CardContent>
-            {purchaseSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ <Link className="font-medium underline" href={purchaseSource.transaction.deletedAt ? "/expenses?trash=true" : `/expenses/${purchaseSource.transaction.id}/edit`}>khoản chi nguồn{purchaseSource.transaction.deletedAt ? " đang trong thùng rác" : ""}</Link>.</p> : null}
+            {visibleSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ <Link className="font-medium underline" href={visibleSource.transaction.deletedAt ? "/expenses?trash=true" : `/expenses/${visibleSource.transaction.id}/edit`}>khoản chi nguồn{visibleSource.transaction.deletedAt ? " đang trong thùng rác" : ""}</Link>.</p> : purchaseSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ khoản chi nguồn thuộc không gian khác.</p> : null}
             <dl className="divide-y">
               <Field label="Hãng" value={item.brand} />
               <Field label="Model" value={item.model} />

@@ -8,6 +8,7 @@ import { canWriteToSpace } from "@/lib/authorization-policy";
 import { databaseStatusByLabel, listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 import { getExpenseItemForSpace } from "@/lib/expenses";
+import { toDateInputValue } from "@/lib/space-time";
 
 export async function GET(request: Request) {
   const context = await getCurrentContext();
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
         brand: input.brand,
         model: input.model,
         serialNumber: input.serialNumber,
-        purchaseDate: sourceExpenseItem ? sourceExpenseItem.transaction.occurredAt.toISOString().slice(0, 10) : input.purchaseDate || undefined,
+        purchaseDate: sourceExpenseItem ? toDateInputValue(sourceExpenseItem.transaction.occurredAt, context.space.timezone) : input.purchaseDate || undefined,
         purchasePrice: sourceExpenseItem ? sourceExpenseItem.item.allocatedAmount : input.purchasePrice?.toString(),
         currency: sourceExpenseItem ? sourceExpenseItem.transaction.currency : input.currency,
         purchasePlace: sourceExpenseItem ? sourceExpenseItem.transaction.merchantName : input.purchasePlace,

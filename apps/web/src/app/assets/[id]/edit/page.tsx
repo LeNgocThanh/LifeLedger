@@ -34,7 +34,8 @@ export default async function EditAssetPage({
   const authorization = await getAssetWriteAuthorization(id, context.space.id, context.session.user.id);
   if (!authorization?.canWrite) redirect(`/assets/${id}`);
 
-  const purchaseSource = await getAssetPurchaseSource(asset.id, context.space.id);
+  const purchaseSource = await getAssetPurchaseSource(asset.id);
+  const visibleSource = purchaseSource?.transaction.spaceId === context.space.id ? purchaseSource : null;
 
   return (
     <main className="form-page">
@@ -46,7 +47,8 @@ export default async function EditAssetPage({
       </header>
       <AssetForm
         assetId={asset.id}
-        sourceExpenseHref={purchaseSource ? purchaseSource.transaction.deletedAt ? "/expenses?trash=true" : `/expenses/${purchaseSource.transaction.id}/edit` : undefined}
+        isPurchaseLocked={Boolean(purchaseSource)}
+        sourceExpenseHref={visibleSource ? visibleSource.transaction.deletedAt ? "/expenses?trash=true" : `/expenses/${visibleSource.transaction.id}/edit` : undefined}
         initialValues={{
           name: asset.name,
           type: asset.type,

@@ -1,12 +1,16 @@
 import { createExpenseSchema } from "@qlts/validation";
+import { eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
-import { expenseItems, expenseTransactions } from "@/db/schema";
+import { assets, expenseItems, expenseTransactions } from "@/db/schema";
 import { validateExpenseReferences } from "@/lib/authorization";
 import { canWriteToSpace } from "@/lib/authorization-policy";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
 import { calculateExpense, expenseStatusByLabel, listExpensesForSpace } from "@/lib/expenses";
+import { isLinkedAssetConflict, linkedAssetConflictMessage } from "@/lib/linked-asset-conflict";
+import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
+import { toDateInputValue } from "@/lib/space-time";
 
 export async function GET(request: Request) {
   const context = await getCurrentContext();
@@ -49,6 +53,7 @@ export async function POST(request: Request) {
     return Response.json({ message: "Người thanh toán, tài sản hoặc lịch sử liên kết không thuộc không gian hiện hành." }, { status: 400 });
   }
   const totals = calculateExpense(input.items, input.discountAmount, input.feeAmount, input.actualPaidAmount);
+  const purchaseDate = toDateInputValue(new Date(input.occurredAt), context.space.timezone);
   const transaction = await getDatabase().transaction(async (database) => {
     const [created] = await database.insert(expenseTransactions).values({
       spaceId: context.space.id,
@@ -88,8 +93,22 @@ export async function POST(request: Request) {
       allocatedAmount: totals.allocations[index].toString(),
       notes: item.notes,
     }))).returning({ id: expenseItems.id });
+
+    for (const [index, item] of input.items.entries()) {
+      if (!item.linkedAssetId) continue;
+      await database.update(assets).set({
+        ...buildLinkedAssetPurchaseUpdate({ ...input, purchaseDate }, totals.allocations[index]),
+        updatedAt: new Date(),
+      }).where(eq(assets.id, item.linkedAssetId));
+    }
+
     return { created, itemIds: createdItems.map((item) => item.id) };
+  }).catch((error: unknown) => {
+    if (isLinkedAssetConflict(error)) return null;
+    throw error;
   });
+
+  if (!transaction) return Response.json({ message: linkedAssetConflictMessage }, { status: 409 });
 
   return Response.json({
     data: { id: transaction.created.id, itemIds: transaction.itemIds },

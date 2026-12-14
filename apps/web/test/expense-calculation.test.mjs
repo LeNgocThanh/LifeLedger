@@ -37,7 +37,7 @@ test("chia đều thực trả khi mọi dòng đều có giá trị bằng khô
 
 test("đồng bộ đúng snapshot mua hàng sang tài sản liên kết", () => {
   const result = buildLinkedAssetPurchaseUpdate({
-    occurredAt: "2026-12-14T08:30:00.000Z",
+    purchaseDate: "2026-12-14",
     currency: "VND",
     merchantName: "Cửa hàng A",
     merchantAddress: "Hà Nội",

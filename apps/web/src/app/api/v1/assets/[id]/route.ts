@@ -41,7 +41,7 @@ export async function GET(
   const [documents, events, purchaseSource, authorization] = await Promise.all([
     listAssetDocuments(id),
     listAssetEvents(id),
-    getAssetPurchaseSource(id, context.space.id),
+    getAssetPurchaseSource(id),
     getAssetWriteAuthorization(id, context.space.id, context.session.user.id),
   ]);
 
@@ -59,7 +59,7 @@ export async function GET(
         createdAt: document.createdAt.toISOString(),
       })),
       events,
-      purchaseSource: purchaseSource ? {
+      purchaseSource: purchaseSource?.transaction.spaceId === context.space.id ? {
         expenseId: purchaseSource.transaction.id,
         expenseItemId: purchaseSource.item.id,
         allocatedAmount: Number(purchaseSource.item.allocatedAmount),
@@ -117,7 +117,7 @@ export async function PATCH(
   }
 
   const input = parsedInput.data;
-  const purchaseSource = await getAssetPurchaseSource(id, context.space.id);
+  const purchaseSource = await getAssetPurchaseSource(id);
   await getDatabase()
     .update(assets)
     .set({

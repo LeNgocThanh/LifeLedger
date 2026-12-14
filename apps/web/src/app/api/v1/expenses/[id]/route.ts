@@ -8,7 +8,9 @@ import { canWriteToSpace } from "@/lib/authorization-policy";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
 import { calculateExpense, expenseStatusByLabel, getExpenseForSpace } from "@/lib/expenses";
+import { isLinkedAssetConflict, linkedAssetConflictMessage } from "@/lib/linked-asset-conflict";
 import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
+import { toDateInputValue } from "@/lib/space-time";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -62,6 +64,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return Response.json({ message: "Không thể xóa mặt hàng đã liên kết với tài sản." }, { status: 400 });
   }
 
+  const purchaseDate = toDateInputValue(new Date(input.occurredAt), context.space.timezone);
   const itemIds = await getDatabase().transaction(async (database) => {
     await database.update(expenseTransactions).set({
       paidByUserId: input.paidByUserId || context.session.user.id,
@@ -129,7 +132,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const linkedAssetId = existingItemsById.get(item.id ?? "")?.linkedAssetId ?? item.linkedAssetId;
       if (linkedAssetId) {
         await database.update(assets).set({
-          ...buildLinkedAssetPurchaseUpdate(input, totals.allocations[index]),
+          ...buildLinkedAssetPurchaseUpdate({ ...input, purchaseDate }, totals.allocations[index]),
           updatedAt: new Date(),
         }).where(and(
           eq(assets.id, linkedAssetId),
@@ -145,7 +148,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
 
     return savedItemIds;
+  }).catch((error: unknown) => {
+    if (isLinkedAssetConflict(error)) return null;
+    throw error;
   });
+
+  if (!itemIds) return Response.json({ message: linkedAssetConflictMessage }, { status: 409 });
 
   return Response.json({ data: { id, itemIds }, warning: totals.expectedTotal !== input.actualPaidAmount
     ? `Tổng dự kiến là ${totals.expectedTotal}, khác số thực trả ${input.actualPaidAmount}.`

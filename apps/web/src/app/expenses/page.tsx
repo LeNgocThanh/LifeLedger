@@ -44,14 +44,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         {transactions.map((transaction) => (
           <article className="rounded-xl border bg-card p-4 shadow-sm" key={transaction.id}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div><time className="text-muted-foreground text-xs">{transaction.occurredAt.toLocaleString("vi-VN")}</time><h2 className="text-lg font-semibold">{transaction.title}</h2><p className="text-muted-foreground text-sm">{transaction.merchantName || "Không ghi nơi mua"} · {transaction.statusLabel}</p></div>
+              <div><time className="text-muted-foreground text-xs">{transaction.occurredAt.toLocaleString("vi-VN", { timeZone: context.space.timezone })}</time><h2 className="text-lg font-semibold">{transaction.title}</h2><p className="text-muted-foreground text-sm">{transaction.merchantName || "Không ghi nơi mua"} · {transaction.statusLabel}</p></div>
               <div className="sm:text-right"><strong className="block text-lg tabular-nums">{formatCurrency(transaction.actualPaidAmount, transaction.currency)}</strong>{Number(transaction.expectedTotal) !== Number(transaction.actualPaidAmount) ? <small className="field-warning">Dự kiến {formatCurrency(transaction.expectedTotal, transaction.currency)}</small> : null}</div>
             </div>
             <details className="mt-3 border-t pt-3"><summary className="cursor-pointer text-sm font-medium">{transaction.items.length} mặt hàng hoặc dịch vụ</summary><ul className="mt-2 space-y-2">{transaction.items.map((item) => <li className="flex flex-wrap items-center justify-between gap-3 text-sm" key={item.id}><span>{item.name} · {Number(item.quantity)} {item.unit}</span><span className="flex items-center gap-3"><span className="text-right"><strong className="block">{formatCurrency(item.lineTotal, transaction.currency)}</strong>{Number(item.allocatedAmount) !== Number(item.lineTotal) ? <small className="text-muted-foreground">Phân bổ thực trả: {formatCurrency(item.allocatedAmount, transaction.currency)}</small> : null}</span>{item.linkedAssetId ? <Link className="text-button" href={`/assets/${item.linkedAssetId}`}>Xem tài sản</Link> : !trash && context.role !== "viewer" ? <Link className="text-button" href={`/assets/new?expenseItemId=${item.id}`}>Tạo tài sản</Link> : null}</span></li>)}</ul>{transaction.notes ? <p className="text-muted-foreground mt-3 text-sm">{transaction.notes}</p> : null}</details>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {!trash && context.role !== "viewer" ? <Link className="text-button" href={`/expenses/${transaction.id}/edit`}>Sửa</Link> : null}
               <ExpenseActions id={transaction.id} deleted={trash} canDelete={context.role !== "viewer"} canRestore={context.role === "owner"} />
-              {trash && transaction.purgeAfter ? <small className="text-muted-foreground">Tự động xóa sau {transaction.purgeAfter.toLocaleString("vi-VN")}</small> : null}
+              {trash && transaction.purgeAfter ? <small className="text-muted-foreground">Tự động xóa sau {transaction.purgeAfter.toLocaleString("vi-VN", { timeZone: context.space.timezone })}</small> : null}
             </div>
           </article>
         ))}

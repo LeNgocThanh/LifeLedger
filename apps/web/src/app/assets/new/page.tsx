@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { AssetForm } from "@/components/asset-form";
 import { getCurrentContext } from "@/lib/current-context";
 import { getExpenseItemForSpace } from "@/lib/expenses";
+import { toDateInputValue } from "@/lib/space-time";
 
 export default async function NewAssetPage({ searchParams }: { searchParams: Promise<{ expenseItemId?: string }> }) {
   const context = await getCurrentContext();
@@ -32,7 +33,7 @@ export default async function NewAssetPage({ searchParams }: { searchParams: Pro
     brand: "",
     model: "",
     serialNumber: "",
-    purchaseDate: source.transaction.occurredAt.toISOString().slice(0, 10),
+    purchaseDate: toDateInputValue(source.transaction.occurredAt, context.space.timezone),
     purchasePrice: Number(source.item.allocatedAmount),
     purchasePlace: source.transaction.merchantName ?? "",
     purchaseAddress: source.transaction.merchantAddress ?? "",

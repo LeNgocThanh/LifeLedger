@@ -13,11 +13,15 @@ type FormItem = {
   category: string; quantity: string; unit: string; unitPrice: string; discountAmount: string; notes: string;
 };
 
+function toLocalDate(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 const emptyItem = (key: number): FormItem => ({ key, catalogItemId: "", linkedAssetId: "", name: "", category: "Khác", quantity: "1", unit: "", unitPrice: "", discountAmount: "", notes: "" });
 
 export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?: ExpenseTransaction; assets: AssetSummary[]; catalogItems: CatalogItem[] }) {
   const [title, setTitle] = useState(expense?.title ?? "");
-  const [occurredAt, setOccurredAt] = useState(expense ? new Date(expense.occurredAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [occurredAt, setOccurredAt] = useState(toLocalDate(expense ? new Date(expense.occurredAt) : new Date()));
   const [merchantName, setMerchantName] = useState(expense?.merchantName ?? "");
   const [merchantAddress, setMerchantAddress] = useState(expense?.merchantAddress ?? "");
   const [merchantPhone, setMerchantPhone] = useState(expense?.merchantPhone ?? "");

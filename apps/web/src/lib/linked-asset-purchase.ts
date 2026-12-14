@@ -1,6 +1,6 @@
 export function buildLinkedAssetPurchaseUpdate(
   input: {
-    occurredAt: string;
+    purchaseDate: string;
     currency: string;
     merchantName?: string;
     merchantAddress?: string;
@@ -11,7 +11,7 @@ export function buildLinkedAssetPurchaseUpdate(
   allocatedAmount: number,
 ) {
   return {
-    purchaseDate: input.occurredAt.slice(0, 10),
+    purchaseDate: input.purchaseDate,
     purchasePrice: allocatedAmount.toString(),
     currency: input.currency,
     purchasePlace: input.merchantName ?? null,

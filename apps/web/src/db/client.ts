@@ -36,13 +36,10 @@ function createPool() {
 }
 
 export function getDatabasePool() {
-  const pool = globalForDatabase.qltsDatabasePool ?? createPool();
+  // Dùng chung một pool cho cả tiến trình, kể cả ở production, để không cạn kết nối PostgreSQL.
+  globalForDatabase.qltsDatabasePool ??= createPool();
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForDatabase.qltsDatabasePool = pool;
-  }
-
-  return pool;
+  return globalForDatabase.qltsDatabasePool;
 }
 
 export function getDatabase() {

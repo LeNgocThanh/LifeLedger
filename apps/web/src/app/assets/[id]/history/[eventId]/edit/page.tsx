@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AssetEventForm } from "@/components/asset-event-form";
+import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getAssetEvent, getAssetForSpace } from "@/lib/assets";
 import { listCatalogItems } from "@/lib/catalog";
@@ -37,13 +37,13 @@ export default async function EditAssetHistoryPage({
   if (!authorization?.canWrite) redirect(`/assets/${id}`);
 
   return (
-    <main className="form-page">
-      <header className="form-page-header">
-        <Link className="back-link" href={`/assets/${asset.id}`}>{asset.name}</Link>
-        <p className="eyebrow">Chỉnh sửa lịch sử</p>
-        <h1>{event.title}</h1>
-        <p>Các thay đổi chỉ áp dụng cho sự kiện lịch sử này.</p>
-      </header>
+    <PageContainer>
+      <PageHeader
+        back={{ href: `/assets/${asset.id}`, label: asset.name }}
+        title={event.title}
+        eyebrow="Chỉnh sửa lịch sử"
+        description="Các thay đổi chỉ áp dụng cho sự kiện lịch sử này."
+      />
       <AssetEventForm
         assetId={asset.id}
         catalogItems={await listCatalogItems()}
@@ -72,6 +72,6 @@ export default async function EditAssetHistoryPage({
           })),
         }}
       />
-    </main>
+    </PageContainer>
   );
 }

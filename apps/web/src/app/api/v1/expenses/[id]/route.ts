@@ -11,6 +11,7 @@ import { calculateExpense, expenseStatusByLabel, getExpenseForSpace } from "@/li
 import { isLinkedAssetConflict, linkedAssetConflictMessage } from "@/lib/linked-asset-conflict";
 import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
 import { toDateInputValue } from "@/lib/space-time";
+import { getPurgeDate } from "@/lib/trash-policy";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -48,6 +49,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     actorUserId: context.session.user.id,
     paidByUserId: input.paidByUserId || context.session.user.id,
     items: input.items,
+    retainedAssetIds: existing.items.flatMap((item) => item.linkedAssetId ? [item.linkedAssetId] : []),
   });
   if (referenceIssue) {
     return Response.json({ message: "Người thanh toán, tài sản hoặc lịch sử liên kết không thuộc không gian hiện hành." }, { status: 400 });
@@ -167,8 +169,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const { id } = await params;
   const existing = uuidPattern.test(id) ? await getExpenseForSpace(id, context.space.id) : null;
   if (!existing) return Response.json({ message: "Không tìm thấy khoản chi." }, { status: 404 });
-  const purgeAfter = new Date();
-  purgeAfter.setDate(purgeAfter.getDate() + 7);
-  await getDatabase().update(expenseTransactions).set({ deletedAt: new Date(), purgeAfter, updatedAt: new Date() }).where(eq(expenseTransactions.id, id));
+  const deletedAt = new Date();
+  const purgeAfter = getPurgeDate(deletedAt);
+  await getDatabase().update(expenseTransactions).set({ deletedAt, purgeAfter, updatedAt: deletedAt }).where(eq(expenseTransactions.id, id));
   return Response.json({ data: { id, purgeAfter: purgeAfter.toISOString() } });
 }

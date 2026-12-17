@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { assets } from "@/db/schema";
+import { moveAssetToTrash } from "@/lib/asset-trash";
 import { getAssetWriteAuthorization } from "@/lib/authorization";
 import {
   databaseStatusByLabel,
@@ -142,4 +143,17 @@ export async function PATCH(
     .where(eq(assets.id, id));
 
   return Response.json({ data: { id } });
+}
+
+/** Lịch sử, giấy tờ và quan hệ với các không gian được giữ nguyên để khôi phục. */
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const context = await getCurrentContext();
+  if (!context) return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
+  const { id } = await params;
+  const authorization = await getAssetWriteAuthorization(id, context.space.id, context.session.user.id);
+  if (!authorization) return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
+  if (!authorization.canWrite) return Response.json({ message: "Bạn không có quyền xóa tài sản này." }, { status: 403 });
+  const purgeAfter = await moveAssetToTrash(id);
+  if (!purgeAfter) return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
+  return Response.json({ data: { id, purgeAfter: purgeAfter.toISOString() } });
 }

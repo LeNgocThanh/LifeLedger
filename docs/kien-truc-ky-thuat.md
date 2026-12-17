@@ -89,7 +89,7 @@ pnpm db:studio
 pnpm --filter @qlts/web db:seed:catalog
 ```
 
-Seed danh mục chung lấy người tạo từ tài khoản đầu tiên khớp `ADMIN_EMAILS`, thêm các linh kiện/vật tư phổ biến và có thể chạy lại mà không tạo bản ghi trùng theo tên, nhóm và mã linh kiện.
+Seed danh mục chung lấy người tạo từ tài khoản đã xác nhận đầu tiên khớp `ADMIN_EMAILS`, thêm các linh kiện/vật tư phổ biến và có thể chạy lại mà không tạo bản ghi trùng theo tên, nhóm và mã linh kiện.
 
 Schema hiện tại gồm người dùng, xác thực, không gian, thành viên, lời mời, tài sản, quan hệ tài sản–không gian, tài liệu, lịch sử tài sản, danh mục linh kiện và lịch sử dùng tiền.
 
@@ -136,6 +136,9 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Ảnh và giấy tờ được tải lên Cloudinary dưới dạng `authenticated`; PostgreSQL chỉ lưu metadata và định danh Cloudinary.
 - Link tải giấy tờ có thời hạn 5 phút và chỉ được tạo sau khi kiểm tra quyền truy cập tài sản.
 - MVP giới hạn mỗi tệp ở 10 MB và chấp nhận JPEG, PNG, WebP hoặc PDF.
+- `DELETE /api/v1/assets/:id` đưa tài sản vào thùng rác của không gian quản lý gốc (owner, manager); `POST /api/v1/assets/:id/restore` và `DELETE /api/v1/assets/:id/permanent` chỉ dành cho owner của không gian đó.
+- Xóa vĩnh viễn tài sản xóa tệp Cloudinary trước rồi mới xóa bản ghi; nếu Cloudinary lỗi, tài sản vẫn ở trong thùng rác. Tài sản quá 7 ngày được ẩn và dọn sau khi có người mở danh sách tài sản hoặc thùng rác của không gian.
+- Khoản chi đã liên kết với tài sản trong thùng rác vẫn sửa được và vẫn đồng bộ thông tin mua; không thể tạo liên kết mới tới tài sản đó.
 - Cơ chế này chưa phải mã hóa đầu cuối; quản trị viên Cloudinary hoặc người giữ API secret vẫn có khả năng truy cập tệp.
 - Lịch sử tài sản gồm sử dụng, bảo trì/bảo dưỡng, sửa chữa, thay thế linh kiện/vật tư, nâng cấp, kiểm định, sự cố và ghi chú khác.
 - Mỗi sự kiện có thể chứa nhiều linh kiện hoặc vật tư với số lượng, đơn vị, đơn giá, mã linh kiện, ngày hết hạn bảo hành và ghi chú riêng.
@@ -145,7 +148,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Tìm kiếm tài sản đi sâu vào tiêu đề/mô tả lịch sử, đơn vị/địa điểm thực hiện và tên, mã, ghi chú linh kiện hoặc vật tư.
 - `/assets` mặc định thu gọn lịch sử; khi từ khóa khớp trong lịch sử, sự kiện tương ứng tự mở và nội dung khớp được tô đậm.
 - Lịch sử đã tạo có thể chỉnh sửa cùng toàn bộ danh sách linh kiện/vật tư.
-- Administrator giai đoạn đầu được xác định bằng danh sách email trong `ADMIN_EMAILS`, phân cách bằng dấu phẩy.
+- Administrator giai đoạn đầu được xác định bằng danh sách email trong `ADMIN_EMAILS`, phân cách bằng dấu phẩy, và `users.email_verified = true`. Hệ thống chưa gửi email xác minh nên người giữ máy chủ xác nhận tài khoản bằng `pnpm admin:verify <email> --confirm`; việc đăng ký trước bằng email quản trị không đủ để có quyền.
 - Administrator quản lý danh mục linh kiện/vật tư dùng chung; mọi người dùng có thể chọn mục chuẩn hoặc tiếp tục nhập tự do.
 - Hạng mục lịch sử lưu cả liên kết danh mục và dữ liệu snapshot. Việc chỉnh sửa danh mục không làm thay đổi lịch sử cũ.
 - Danh mục riêng theo không gian và luồng gửi đề xuất về danh mục chung có duyệt được để ở phase sau.
@@ -161,7 +164,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Tìm kiếm khoản chi đi sâu vào tên, danh mục và ghi chú của từng mặt hàng.
 - Bản ghi bị xóa mềm có `deleted_at` và `purge_after`; dữ liệu hết hạn 7 ngày được dọn khi truy cập danh sách khoản chi.
 - Owner có toàn quyền; manager được tạo, sửa và xóa mềm; viewer chỉ được xem.
-- Web đã có timeline, form nhiều mặt hàng, chỉnh sửa và thùng rác. Mobile đã có danh sách, tìm kiếm, tạo và sửa khoản chi; thùng rác hiện vẫn được quản lý đầy đủ trên web.
+- Web đã có timeline, form nhiều mặt hàng, chỉnh sửa và thùng rác. Mobile đã có danh sách, tìm kiếm, tạo và sửa khoản chi; thùng rác hiện được quản lý trên web tại `/trash`, gồm cả tài sản và khoản chi.
 - Dòng hàng chưa liên kết có thể mở `/assets/new?expenseItemId=:id` để điền sẵn biểu mẫu tài sản từ dữ liệu giao dịch.
 - API tạo và sửa khoản chi trả `itemIds` theo đúng thứ tự gửi lên; form dùng ID của nút submit để lưu khoản chi rồi chuyển tới dòng hàng cần tạo tài sản.
 - `POST /api/v1/assets` nhận `expenseItemId` tùy chọn, kiểm tra dòng hàng thuộc không gian hiện hành, tạo tài sản và cập nhật `expense_items.linked_asset_id` trong cùng transaction.
@@ -177,7 +180,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 ## Khung điều hướng web
 
 - Root layout lấy session, không gian hiện hành và vai trò ở phía server.
-- Các trang con đã đăng nhập dùng chung `AppFrame` với aside trên máy tính và thanh điều hướng dưới trên màn hình nhỏ.
+- Các trang con đã đăng nhập dùng chung `AppFrame` với aside trên máy tính; trên màn hình nhỏ có thanh trên (danh mục chung, thùng rác, đăng xuất) và thanh điều hướng dưới.
 - Aside hiển thị không gian, người dùng, vai trò và tự đánh dấu nhóm trang đang hoạt động.
 - Trang đăng nhập, đăng ký không hiển thị aside. Trang chủ tiếp tục dùng bố cục tổng quan riêng để tránh lặp aside.
 - Các mục hiện có gồm Tổng quan, Tài sản, Lịch sử dùng tiền, Không gian, Chia sẻ, Thùng rác và Danh mục chung đối với administrator.
@@ -204,6 +207,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Đã có tạo/chọn Không gian gia đình, lời mời bằng liên kết, quản lý vai trò và thành viên.
 - Đã có một tài sản xuất hiện trong nhiều không gian và kiểm tra quyền theo Không gian quản lý gốc.
 - Đã có danh sách, tìm kiếm, lọc, thêm mới, chỉnh sửa và trang chi tiết tài sản cơ bản.
+- Đã có thùng rác 7 ngày cho tài sản trên web.
 - Đã có tải lên, lưu metadata và tải xuống giấy tờ/ảnh qua Cloudinary.
 - Đã có dòng thời gian và luồng thêm lịch sử sử dụng, bảo trì, sửa chữa cùng nhiều linh kiện/vật tư.
 - Đã có lịch sử dùng tiền trên web với nhiều mặt hàng/dịch vụ, tìm kiếm sâu, chỉnh sửa, phân quyền và thùng rác 7 ngày.

@@ -719,7 +719,7 @@ Giai đoạn sau có thể triển khai:
 - Lịch sử dùng tiền theo dòng thời gian, mỗi giao dịch có nhiều mặt hàng hoặc dịch vụ.
 - Tìm kiếm sâu trong giao dịch và liên kết mặt hàng với tài sản.
 - Tìm kiếm và lọc tài sản; tìm kiếm sâu trong lịch sử và khoản chi.
-- Thùng rác 7 ngày cho khoản chi.
+- Thùng rác 7 ngày cho tài sản và khoản chi trên web.
 - Web responsive.
 - Ứng dụng mobile dùng chung API cho tài sản, lịch sử, tài liệu, khoản chi và chọn không gian.
 - Máy chủ có thể tự cài trên NAS, VPS hoặc máy tính.
@@ -731,7 +731,6 @@ Giai đoạn sau có thể triển khai:
 - Đồng sở hữu và tỷ lệ sở hữu.
 - Tài sản cha, con và liên quan.
 - Liên kết chia sẻ công khai có mật khẩu, hạn dùng và quyền tải tệp.
-- Thùng rác cho tài sản.
 - Nhật ký hoạt động quan trọng.
 - Xuất/nhập một không gian hoặc một tài sản thành gói dữ liệu độc lập.
 - Kho tệp cục bộ hoặc S3-compatible cho bản tự cài.
@@ -803,10 +802,9 @@ Trong khi tiếp tục triển khai sản phẩm, cần hoàn thiện:
 2. Luồng tài sản cha, con và tài sản liên quan.
 3. Loại tài sản và trường tùy chỉnh.
 4. Luồng tạo và thu hồi liên kết chia sẻ công khai.
-5. Thùng rác cho tài sản và quy tắc xóa vĩnh viễn.
-6. Nhật ký hoạt động quan trọng.
-7. Gửi email lời mời thay cho việc chỉ sao chép liên kết.
-8. Định dạng xuất/nhập dữ liệu độc lập với PostgreSQL.
-9. Backend tệp cục bộ hoặc S3-compatible.
-10. Thiết kế SQLite/offline và xử lý xung đột sau khi mô hình quyền ổn định.
+5. Nhật ký hoạt động quan trọng.
+6. Gửi email lời mời thay cho việc chỉ sao chép liên kết.
+7. Định dạng xuất/nhập dữ liệu độc lập với PostgreSQL.
+8. Backend tệp cục bộ hoặc S3-compatible.
+9. Thiết kế SQLite/offline và xử lý xung đột sau khi mô hình quyền ổn định.
 

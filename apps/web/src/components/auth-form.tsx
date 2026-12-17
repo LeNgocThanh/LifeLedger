@@ -59,8 +59,8 @@ export function AuthForm({ mode, redirectTo = "/" }: AuthFormProps) {
     <main className="auth-page">
       <section className="auth-panel">
         <Link className="auth-brand" href="/">
-          <span className="brand-mark" aria-hidden="true">G</span>
-          <span>Gia Sản</span>
+          <span className="brand-mark" aria-hidden="true">T</span>
+          <span>Tài sản</span>
         </Link>
 
         <div className="auth-heading">

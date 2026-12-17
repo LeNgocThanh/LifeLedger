@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 
 import { AssetDocumentUploader } from "@/components/asset-document-uploader";
 import { AssetSpaceManager } from "@/components/asset-space-manager";
+import { PageContainer, PageHeader } from "@/components/page-layout";
+import { MoveToTrashButton } from "@/components/trash-actions";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAssetForSpace, getAssetPurchaseSource, listAssetDocuments, listAssetEvents } from "@/lib/assets";
@@ -65,25 +67,27 @@ export default async function AssetDetailPage({
   const visibleSource = purchaseSource?.transaction.spaceId === context.space.id ? purchaseSource : null;
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
-      {/* Header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <Link
-            href="/assets"
-            className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
-          >
-            ← Tài sản
-          </Link>
-          <p className="text-muted-foreground text-sm">{item.type}</p>
-          <h1 className="text-3xl font-semibold tracking-tight break-words">{item.name}</h1>
-          <p className="text-muted-foreground text-sm">{item.location ?? "Chưa ghi vị trí"}</p>
-        </div>
-        {canManage ? <LinkButton href={`/assets/${item.id}/edit`} variant="secondary" className="w-full sm:w-auto">
-          <Pencil />
-          Chỉnh sửa
-        </LinkButton> : null}
-      </header>
+    <PageContainer>
+      <PageHeader
+        back={{ href: "/assets", label: "Tài sản" }}
+        title={item.name}
+        eyebrow={item.type}
+        description={item.location ?? "Chưa ghi vị trí"}
+        action={canManage ? (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <LinkButton href={`/assets/${item.id}/edit`} variant="outline" className="w-full sm:w-auto">
+              <Pencil />
+              Chỉnh sửa
+            </LinkButton>
+            <MoveToTrashButton
+              className="w-full sm:w-auto"
+              confirmation={`Chuyển "${item.name}" vào thùng rác${item.managingSpaceId === context.space.id ? "" : " của không gian quản lý gốc"}? Tài sản sẽ ẩn khỏi mọi không gian và bị xóa vĩnh viễn sau 7 ngày nếu không khôi phục.`}
+              redirectTo="/assets"
+              url={`/api/v1/assets/${item.id}`}
+            />
+          </div>
+        ) : null}
+      />
 
       <section className="grid gap-6 md:grid-cols-2">
         {/* Thông tin cơ bản */}
@@ -92,7 +96,7 @@ export default async function AssetDetailPage({
             <CardTitle className="text-base">Thông tin cơ bản</CardTitle>
           </CardHeader>
           <CardContent>
-            {visibleSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ <Link className="font-medium underline" href={visibleSource.transaction.deletedAt ? "/expenses?trash=true" : `/expenses/${visibleSource.transaction.id}/edit`}>khoản chi nguồn{visibleSource.transaction.deletedAt ? " đang trong thùng rác" : ""}</Link>.</p> : purchaseSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ khoản chi nguồn thuộc không gian khác.</p> : null}
+            {visibleSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ <Link className="font-medium underline" href={visibleSource.transaction.deletedAt ? "/trash" : `/expenses/${visibleSource.transaction.id}/edit`}>khoản chi nguồn{visibleSource.transaction.deletedAt ? " đang trong thùng rác" : ""}</Link>.</p> : purchaseSource ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Được đồng bộ từ khoản chi nguồn thuộc không gian khác.</p> : null}
             <dl className="divide-y">
               <Field label="Hãng" value={item.brand} />
               <Field label="Model" value={item.model} />
@@ -136,7 +140,7 @@ export default async function AssetDetailPage({
               <CardTitle className="text-base">Lịch sử sử dụng và bảo trì</CardTitle>
               <p className="text-muted-foreground text-sm">{events.length} sự kiện</p>
             </div>
-            {canManage ? <LinkButton href={`/assets/${item.id}/history/new`} variant="secondary" size="sm">
+            {canManage ? <LinkButton href={`/assets/${item.id}/history/new`} variant="outline" size="sm">
               <Plus />
               Thêm lịch sử
             </LinkButton> : null}
@@ -298,6 +302,6 @@ export default async function AssetDetailPage({
           </CardContent>
         </Card>
       </section>
-    </main>
+    </PageContainer>
   );
 }

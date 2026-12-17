@@ -124,29 +124,29 @@ export function SpaceManagement({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.35fr]">
-      <section className="space-y-4 rounded-xl border bg-card p-5">
-        <div><h2 className="text-lg font-semibold">Không gian của bạn</h2><p className="text-muted-foreground text-sm">Chọn dữ liệu đang làm việc.</p></div>
+      <section className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
+        <div><h2 className="text-base font-semibold">Không gian của bạn</h2><p className="text-muted-foreground text-sm">Chọn dữ liệu đang làm việc.</p></div>
         <div className="space-y-2">
           {spaces.map((space) => <button className={`flex w-full items-center justify-between rounded-lg border p-3 text-left ${space.id === currentSpaceId ? "border-primary bg-primary/5" : ""}`} disabled={busy} key={space.id} onClick={() => void selectSpace(space.id)} type="button"><span><strong className="block text-sm">{space.name}</strong><small className="text-muted-foreground">{space.type === "personal" ? "Cá nhân" : "Gia đình"}</small></span><span className="text-muted-foreground text-xs">{roleLabels[space.role]}</span></button>)}
         </div>
         <form className="space-y-3 border-t pt-4" onSubmit={createSpace}>
           <label className="block text-sm font-medium" htmlFor="space-name">Tạo không gian gia đình</label>
           <input className="min-h-10 w-full rounded-md border bg-background px-3 text-sm" id="space-name" maxLength={160} onChange={(event) => setName(event.target.value)} placeholder="Ví dụ: Gia đình Nguyễn" required value={name} />
-          <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" disabled={busy} type="submit">Tạo không gian</button>
+          <button className="primary-button" disabled={busy} type="submit">Tạo không gian</button>
         </form>
       </section>
 
-      <section className="space-y-5 rounded-xl border bg-card p-5">
-        <div><h2 className="text-lg font-semibold">Thành viên</h2><p className="text-muted-foreground text-sm">Vai trò áp dụng cho mọi tài sản xuất hiện trong không gian.</p></div>
+      <section className="space-y-5 rounded-xl border bg-card p-5 shadow-xs">
+        <div><h2 className="text-base font-semibold">Thành viên</h2><p className="text-muted-foreground text-sm">Vai trò áp dụng cho mọi tài sản xuất hiện trong không gian.</p></div>
         {error ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
         {message ? <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p> : null}
         <div className="divide-y rounded-lg border">
-          {members.map((member) => <div className="flex flex-wrap items-center gap-3 p-3" key={member.userId}><div className="min-w-0 flex-1"><strong className="block truncate text-sm">{member.displayName}</strong><span className="text-muted-foreground block truncate text-xs">{member.email}</span></div>{currentRole === "owner" ? <><select className="rounded-md border bg-background px-2 py-1.5 text-sm" onChange={(event) => void updateRole(member.userId, event.target.value as Member["role"])} value={member.role}><option value="owner">Chủ</option><option value="manager">Quản lý</option><option value="viewer">Người xem</option></select><button className="text-sm text-red-600" onClick={() => void removeMember(member.userId)} type="button">Xóa</button></> : <span className="text-muted-foreground text-sm">{roleLabels[member.role]}</span>}</div>)}
+          {members.map((member) => <div className="flex flex-wrap items-center gap-3 p-3" key={member.userId}><div className="min-w-0 flex-1"><strong className="block truncate text-sm">{member.displayName}</strong><span className="text-muted-foreground block truncate text-xs">{member.email}</span></div>{currentRole === "owner" ? <><select className="min-h-10 rounded-md border bg-background px-3 text-sm" onChange={(event) => void updateRole(member.userId, event.target.value as Member["role"])} value={member.role}><option value="owner">Chủ</option><option value="manager">Quản lý</option><option value="viewer">Người xem</option></select><button className="text-sm text-red-600" onClick={() => void removeMember(member.userId)} type="button">Xóa</button></> : <span className="text-muted-foreground text-sm">{roleLabels[member.role]}</span>}</div>)}
         </div>
         {currentSpaceType === "family" && currentRole !== "viewer" ? <form className="space-y-3 border-t pt-4" onSubmit={invite}>
           <h3 className="font-medium">Mời thành viên</h3>
-          <div className="grid gap-3 sm:grid-cols-[1fr_150px_auto]"><input className="min-h-10 rounded-md border bg-background px-3 text-sm" onChange={(event) => setEmail(event.target.value)} placeholder="email@example.com" required type="email" value={email} /><select className="rounded-md border bg-background px-3 text-sm" onChange={(event) => setInviteRole(event.target.value as typeof inviteRole)} value={inviteRole}><option value="viewer">Người xem</option><option value="manager">Quản lý</option></select><button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" disabled={busy} type="submit">Tạo lời mời</button></div>
-          {inviteLink ? <div className="flex gap-2"><input className="min-h-10 min-w-0 flex-1 rounded-md border bg-muted px-3 text-sm" readOnly value={inviteLink} /><button className="rounded-md border px-3 text-sm" onClick={() => void navigator.clipboard.writeText(inviteLink)} type="button">Sao chép</button></div> : null}
+          <div className="grid gap-3 sm:grid-cols-[1fr_150px_auto]"><input className="min-h-10 rounded-md border bg-background px-3 text-sm" onChange={(event) => setEmail(event.target.value)} placeholder="email@example.com" required type="email" value={email} /><select className="rounded-md border bg-background px-3 text-sm" onChange={(event) => setInviteRole(event.target.value as typeof inviteRole)} value={inviteRole}><option value="viewer">Người xem</option><option value="manager">Quản lý</option></select><button className="primary-button" disabled={busy} type="submit">Tạo lời mời</button></div>
+          {inviteLink ? <div className="flex gap-2"><input className="min-h-10 min-w-0 flex-1 rounded-md border bg-muted px-3 text-sm" readOnly value={inviteLink} /><button className="secondary-button" onClick={() => void navigator.clipboard.writeText(inviteLink)} type="button">Sao chép</button></div> : null}
         </form> : currentSpaceType === "personal" ? <p className="text-muted-foreground border-t pt-4 text-sm">Tạo hoặc chọn một không gian gia đình để mời thành viên.</p> : null}
       </section>
     </div>

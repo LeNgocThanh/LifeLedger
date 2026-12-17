@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { assetEvents, assets, assetSpaces, spaceMembers } from "@/db/schema";
@@ -14,10 +14,15 @@ export async function validateExpenseReferences(input: {
   actorUserId: string;
   paidByUserId: string;
   items: ExpenseReferenceItem[];
+  /** Tài sản khoản chi đã liên kết từ trước: vẫn hợp lệ khi đang ở trong thùng rác. */
+  retainedAssetIds?: string[];
 }) {
   const assetIds = [...new Set(input.items.flatMap((item) => item.linkedAssetId ? [item.linkedAssetId] : []))];
   const eventIds = [...new Set(input.items.flatMap((item) => item.linkedAssetEventId ? [item.linkedAssetEventId] : []))];
   const database = getDatabase();
+  const isAvailable = input.retainedAssetIds?.length
+    ? or(isNull(assets.deletedAt), inArray(assets.id, input.retainedAssetIds))
+    : isNull(assets.deletedAt);
   const [members, availableAssets, availableEvents] = await Promise.all([
     database
       .select({ userId: spaceMembers.userId })
@@ -37,7 +42,7 @@ export async function validateExpenseReferences(input: {
             eq(assetSpaces.spaceId, input.spaceId),
             inArray(assets.id, assetIds),
             inArray(spaceMembers.role, ["owner", "manager"]),
-            isNull(assets.deletedAt),
+            isAvailable,
           )),
     eventIds.length === 0
       ? Promise.resolve([])
@@ -54,7 +59,7 @@ export async function validateExpenseReferences(input: {
             eq(assetSpaces.spaceId, input.spaceId),
             inArray(assetEvents.id, eventIds),
             inArray(spaceMembers.role, ["owner", "manager"]),
-            isNull(assets.deletedAt),
+            isAvailable,
           )),
   ]);
 

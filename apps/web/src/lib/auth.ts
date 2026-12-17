@@ -9,7 +9,7 @@ import { accounts, sessions, users, verifications } from "@/db/schema";
 import { ensurePersonalSpace } from "@/lib/personal-space";
 
 export const auth = betterAuth({
-  appName: "Gia Sản",
+  appName: "Tài sản",
   database: drizzleAdapter(getDatabase(), {
     provider: "pg",
     schema: {

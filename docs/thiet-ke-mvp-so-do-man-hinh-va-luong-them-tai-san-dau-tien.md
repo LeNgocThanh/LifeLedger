@@ -9,7 +9,7 @@ Các điểm tự đề xuất vì kế hoạch chưa chốt được đánh d�
 
 ## Trạng thái tài liệu
 
-Sơ đồ dưới đây vừa mô tả phần đã triển khai vừa giữ lại định hướng giao diện dài hạn. Hiện đã có tổng quan, tài sản, lịch sử, giấy tờ, khoản chi, Không gian gia đình, thành viên, vai trò và quản lý tài sản trong nhiều không gian. Liên kết chia sẻ công khai, trường tùy chỉnh, tài sản liên quan, đồng sở hữu, thùng rác tài sản và một số hành vi hỗ trợ nhập liệu vẫn là thiết kế dự kiến.
+Sơ đồ dưới đây vừa mô tả phần đã triển khai vừa giữ lại định hướng giao diện dài hạn. Hiện đã có tổng quan, tài sản, lịch sử, giấy tờ, khoản chi, Không gian gia đình, thành viên, vai trò và quản lý tài sản trong nhiều không gian. Liên kết chia sẻ công khai, trường tùy chỉnh, tài sản liên quan, đồng sở hữu và một số hành vi hỗ trợ nhập liệu vẫn là thiết kế dự kiến.
 
 ## Phần 1. Sơ đồ màn hình và điều hướng
 
@@ -109,8 +109,7 @@ Chưa đăng nhập
 │   │   ├── Nhiều mặt hàng hoặc dịch vụ
 │   │   ├── Liên kết tài sản
 │   │   └── Tổng dự kiến và số thực trả
-│   ├── Chỉnh sửa khoản chi
-│   └── Thùng rác khoản chi
+│   └── Chỉnh sửa khoản chi
 ├── Không gian và thành viên
 │   ├── Danh sách không gian của tôi
 │   ├── Tạo không gian gia đình
@@ -322,7 +321,7 @@ Tất cả các chức năng này có lối vào từ màn hình chi tiết tài
 2. Đã chốt và triển khai: chỉ bắt buộc tên tài sản; loại mặc định `Khác`, trạng thái mặc định `Đang sử dụng`.
 3. Hiện chưa tự tạo sự kiện `Mua tài sản` khi nhập ngày mua.
 4. Chưa có danh sách `Tất cả không gian`; người dùng chọn từng không gian hiện hành để xem dữ liệu.
-5. Tab cuối trên mobile hiện dành cho Không gian; liên kết chia sẻ và thùng rác chưa có điều hướng mobile đầy đủ.
+5. Tab cuối trên mobile hiện dành cho Không gian; trên web, thùng rác và đăng xuất nằm ở thanh trên cùng; liên kết chia sẻ chưa có điều hướng mobile.
 
 ## Phần 4. Nội dung thiết kế tiếp theo
 

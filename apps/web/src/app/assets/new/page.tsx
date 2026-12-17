@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AssetForm } from "@/components/asset-form";
+import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getCurrentContext } from "@/lib/current-context";
 import { getExpenseItemForSpace } from "@/lib/expenses";
 import { toDateInputValue } from "@/lib/space-time";
@@ -45,14 +45,14 @@ export default async function NewAssetPage({ searchParams }: { searchParams: Pro
   } : undefined;
 
   return (
-    <main className="form-page">
-      <header className="form-page-header">
-        <Link className="back-link" href="/assets">Tài sản</Link>
-        <p className="eyebrow">{context.space.name}</p>
-        <h1>{source ? "Tạo tài sản từ khoản chi" : "Thêm tài sản"}</h1>
-        <p>{source ? "Thông tin mua đã được điền từ mặt hàng. Bạn có thể kiểm tra và chỉnh sửa trước khi lưu." : "Bắt đầu với tên tài sản, sau đó bổ sung những thông tin bạn đang có."}</p>
-      </header>
+    <PageContainer>
+      <PageHeader
+        back={{ href: "/assets", label: "Tài sản" }}
+        title={source ? "Tạo tài sản từ khoản chi" : "Thêm tài sản"}
+        eyebrow={context.space.name}
+        description={source ? "Thông tin mua đã được điền từ mặt hàng. Bạn có thể kiểm tra và chỉnh sửa trước khi lưu." : "Bắt đầu với tên tài sản, sau đó bổ sung những thông tin bạn đang có."}
+      />
       <AssetForm expenseItemId={expenseItemId} sourceExpenseHref={source ? `/expenses/${source.transaction.id}/edit` : undefined} initialValues={initialValues} />
-    </main>
+    </PageContainer>
   );
 }

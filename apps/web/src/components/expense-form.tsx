@@ -14,7 +14,7 @@ type Values = {
 
 const emptyItem: Item = { catalogItemId: "", name: "", category: "Khác", quantity: 1, unit: "", unitPrice: 0, discountAmount: 0, linkedAssetId: "", notes: "" };
 
-export function ExpenseForm({ expenseId, assets, catalogItems, defaultOccurredAt, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; catalogItems: CatalogItem[]; defaultOccurredAt?: string; initialValues?: Values }) {
+export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogItems, defaultOccurredAt, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; trashedAssetIds?: string[]; catalogItems: CatalogItem[]; defaultOccurredAt?: string; initialValues?: Values }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>(initialValues?.items ?? [{ ...emptyItem }]);
   const [discountAmount, setDiscountAmount] = useState(initialValues?.discountAmount ?? 0);
@@ -99,7 +99,7 @@ export function ExpenseForm({ expenseId, assets, catalogItems, defaultOccurredAt
                 <label className="full-field">Danh mục dùng chung<select onChange={(event) => selectCatalogItem(index, event.target.value)} value={item.catalogItemId}><option value="">Nhập tự do, không chọn danh mục</option>{catalogItems.map((catalogItem) => <option key={catalogItem.id} value={catalogItem.id}>{catalogItem.name}{catalogItem.category ? ` — ${catalogItem.category}` : ""}{catalogItem.partNumber ? ` (${catalogItem.partNumber})` : ""}</option>)}</select></label>
                 <label className="full-field">Tên mục <strong>*</strong><input maxLength={200} onChange={(event) => updateItem(index, { name: event.target.value })} required value={item.name} /></label>
                 <label>Danh mục<select onChange={(event) => updateItem(index, { category: event.target.value })} value={item.category}>{EXPENSE_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></label>
-                <label>Liên kết tài sản<select disabled={Boolean(item.id && item.linkedAssetId)} onChange={(event) => updateItem(index, { linkedAssetId: event.target.value })} value={item.linkedAssetId}><option value="">Không liên kết</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></label>
+                <label>Liên kết tài sản<select disabled={Boolean(item.id && item.linkedAssetId)} onChange={(event) => updateItem(index, { linkedAssetId: event.target.value })} value={item.linkedAssetId}><option value="">Không liên kết</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}{trashedAssetIds.includes(item.linkedAssetId) ? <option value={item.linkedAssetId}>Tài sản trong thùng rác</option> : null}</select></label>
                 <label>Số lượng<input min="0.001" onChange={(event) => updateItem(index, { quantity: Number(event.target.value) })} step="0.001" type="number" value={item.quantity} /></label>
                 <label>Đơn vị<input maxLength={30} onChange={(event) => updateItem(index, { unit: event.target.value })} value={item.unit} /></label>
                 <label>Đơn giá<input min="0" onChange={(event) => updateItem(index, { unitPrice: Number(event.target.value) })} step="1000" type="number" value={item.unitPrice} /></label>
@@ -107,7 +107,7 @@ export function ExpenseForm({ expenseId, assets, catalogItems, defaultOccurredAt
                 <label className="full-field">Ghi chú<input maxLength={500} onChange={(event) => updateItem(index, { notes: event.target.value })} value={item.notes} /></label>
               </div>
               {items.length > 1 && !item.linkedAssetId ? <button className="text-button mt-3" onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} type="button">Xóa mục</button> : null}
-              {item.linkedAssetId ? <button className="text-button mt-3" onClick={() => router.push(`/assets/${item.linkedAssetId}`)} type="button">Xem tài sản</button> : <button className="text-button mt-3" name="createAssetItemIndex" type="submit" value={index}>Lưu khoản chi và tạo tài sản</button>}
+              {trashedAssetIds.includes(item.linkedAssetId) ? null : item.linkedAssetId ? <button className="text-button mt-3" onClick={() => router.push(`/assets/${item.linkedAssetId}`)} type="button">Xem tài sản</button> : <button className="text-button mt-3" name="createAssetItemIndex" type="submit" value={index}>Lưu khoản chi và tạo tài sản</button>}
               {item.id && item.linkedAssetId ? <small className="text-muted-foreground mt-3 block">Mục đã liên kết với tài sản nên không thể gỡ liên kết hoặc xóa khỏi khoản chi.</small> : null}
             </div>
           ))}

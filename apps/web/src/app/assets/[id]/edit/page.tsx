@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { AssetForm } from "@/components/asset-form";
+import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getAssetForSpace, getAssetPurchaseSource, statusLabelByDatabase } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
@@ -38,17 +38,17 @@ export default async function EditAssetPage({
   const visibleSource = purchaseSource?.transaction.spaceId === context.space.id ? purchaseSource : null;
 
   return (
-    <main className="form-page">
-      <header className="form-page-header">
-        <Link className="back-link" href={`/assets/${asset.id}`}>{asset.name}</Link>
-        <p className="eyebrow">Chỉnh sửa tài sản</p>
-        <h1>{asset.name}</h1>
-        <p>Những trường để trống sẽ được xóa khỏi hồ sơ tài sản.</p>
-      </header>
+    <PageContainer>
+      <PageHeader
+        back={{ href: `/assets/${asset.id}`, label: asset.name }}
+        title={asset.name}
+        eyebrow="Chỉnh sửa tài sản"
+        description="Những trường để trống sẽ được xóa khỏi hồ sơ tài sản."
+      />
       <AssetForm
         assetId={asset.id}
         isPurchaseLocked={Boolean(purchaseSource)}
-        sourceExpenseHref={visibleSource ? visibleSource.transaction.deletedAt ? "/expenses?trash=true" : `/expenses/${visibleSource.transaction.id}/edit` : undefined}
+        sourceExpenseHref={visibleSource ? visibleSource.transaction.deletedAt ? "/trash" : `/expenses/${visibleSource.transaction.id}/edit` : undefined}
         initialValues={{
           name: asset.name,
           type: asset.type,
@@ -67,6 +67,6 @@ export default async function EditAssetPage({
           description: asset.description ?? "",
         }}
       />
-    </main>
+    </PageContainer>
   );
 }

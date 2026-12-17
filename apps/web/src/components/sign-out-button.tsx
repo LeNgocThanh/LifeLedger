@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -17,8 +18,15 @@ export function SignOutButton() {
   }
 
   return (
-    <button className="sign-out-button" disabled={isSigningOut} onClick={signOut} type="button">
-      {isSigningOut ? "Đang thoát..." : "Đăng xuất"}
+    <button
+      aria-label="Đăng xuất"
+      className="sign-out-button"
+      disabled={isSigningOut}
+      onClick={signOut}
+      title="Đăng xuất"
+      type="button"
+    >
+      <LogOut aria-hidden="true" className="size-4" />
     </button>
   );
 }

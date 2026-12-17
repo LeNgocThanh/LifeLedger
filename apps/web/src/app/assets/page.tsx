@@ -2,19 +2,22 @@ import { ASSET_STATUSES, ASSET_TYPES, type AssetStatus } from "@qlts/domain";
 import { ChevronRight, History, PackageOpen, Plus, SearchX, X } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { AssetStatusBadge } from "@/components/asset-status-badge";
+import { PageContainer, PageHeader } from "@/components/page-layout";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { purgeExpiredAssets } from "@/lib/asset-trash";
 import { listAssetEvents, listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 import { cn } from "@/lib/utils";
 
 const selectClassName = cn(
-  "border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none",
+  "border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs outline-none",
   "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
 );
 
@@ -82,7 +85,9 @@ export default async function AssetsPage({
   const type = firstValue(queryParams.type) ?? "";
   const requestedStatus = firstValue(queryParams.status);
   const status = ASSET_STATUSES.find((item) => item === requestedStatus) as AssetStatus | undefined;
+  const canWrite = context.role !== "viewer";
   const hasFilters = Boolean(query || type || status);
+  after(() => purgeExpiredAssets(context.space.id));
   const assets = await listAssetsForSpace(context.space.id, {
     query: query || undefined,
     type: type || undefined,
@@ -95,27 +100,18 @@ export default async function AssetsPage({
   );
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
-      {/* Header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <Link
-            href="/"
-            className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
-          >
-            ← Tổng quan
-          </Link>
-          <p className="text-muted-foreground text-sm">{context.space.name}</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Tài sản</h1>
-          <p className="text-muted-foreground max-w-prose text-sm">
-            Tìm và quản lý những tài sản trong không gian hiện hành.
-          </p>
-        </div>
-        <LinkButton href="/assets/new" className="w-full sm:w-auto">
-          <Plus />
-          Thêm tài sản
-        </LinkButton>
-      </header>
+    <PageContainer>
+      <PageHeader
+        title="Tài sản"
+        eyebrow={context.space.name}
+        description="Tìm và quản lý những tài sản trong không gian hiện hành."
+        action={canWrite ? (
+          <LinkButton href="/assets/new" className="w-full sm:w-auto">
+            <Plus />
+            Thêm tài sản
+          </LinkButton>
+        ) : null}
+      />
 
       {/* Filters */}
       <Card className="p-4">
@@ -151,7 +147,7 @@ export default async function AssetsPage({
             </select>
           </div>
           <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="outline">
               Áp dụng
             </Button>
             {hasFilters ? (
@@ -174,10 +170,12 @@ export default async function AssetsPage({
           <p className="text-muted-foreground max-w-md text-sm">
             Thêm tài sản đầu tiên trong chưa đầy một phút. Bạn có thể bổ sung giấy tờ và lịch sử sau.
           </p>
-          <LinkButton href="/assets/new" className="mt-2">
-            <Plus />
-            Thêm tài sản đầu tiên
-          </LinkButton>
+          {canWrite ? (
+            <LinkButton href="/assets/new" className="mt-2">
+              <Plus />
+              Thêm tài sản đầu tiên
+            </LinkButton>
+          ) : null}
         </Card>
       ) : assets.length === 0 ? (
         <Card className="items-center gap-3 border-dashed px-6 py-10 text-center">
@@ -186,7 +184,7 @@ export default async function AssetsPage({
           </div>
           <h2 className="text-lg font-semibold">Không tìm thấy tài sản</h2>
           <p className="text-muted-foreground text-sm">Thử thay đổi từ khóa hoặc bỏ bớt điều kiện lọc.</p>
-          <LinkButton href="/assets" variant="secondary" className="mt-1">
+          <LinkButton href="/assets" variant="outline" className="mt-1">
             Xóa bộ lọc
           </LinkButton>
         </Card>
@@ -202,7 +200,6 @@ export default async function AssetsPage({
               const events = histories.get(asset.id) ?? [];
               const matchingEvents = events.filter((event) => eventContainsQuery(event, query));
               const displayedEvents = query && matchingEvents.length > 0 ? matchingEvents : events;
-              const isMaintenance = asset.status.includes("bảo trì");
 
               return (
                 <Card key={asset.id} className="gap-0 overflow-hidden p-0">
@@ -227,16 +224,7 @@ export default async function AssetsPage({
                       </span>
                     </div>
 
-                    <Badge
-                      variant={isMaintenance ? "outline" : "secondary"}
-                      className={cn(
-                        "justify-self-end",
-                        isMaintenance &&
-                          "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300",
-                      )}
-                    >
-                      {asset.status}
-                    </Badge>
+                    <AssetStatusBadge className="justify-self-end" status={asset.status} />
 
                     <div className="col-span-2 col-start-2 text-left sm:col-span-1 sm:col-start-auto sm:text-right">
                       <strong className="block text-sm font-medium tabular-nums">
@@ -330,6 +318,6 @@ export default async function AssetsPage({
           </div>
         </section>
       )}
-    </main>
+    </PageContainer>
   );
 }

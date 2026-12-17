@@ -1,9 +1,11 @@
 import { ASSET_STATUSES } from "@qlts/domain";
 import { createAssetSchema } from "@qlts/validation";
 import { and, eq, isNull } from "drizzle-orm";
+import { after } from "next/server";
 
 import { getDatabase } from "@/db/client";
 import { assetOwners, assets, assetSpaces, expenseItems } from "@/db/schema";
+import { purgeExpiredAssets } from "@/lib/asset-trash";
 import { canWriteToSpace } from "@/lib/authorization-policy";
 import { databaseStatusByLabel, listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
@@ -17,6 +19,7 @@ export async function GET(request: Request) {
     return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
   }
 
+  after(() => purgeExpiredAssets(context.space.id));
   const searchParams = new URL(request.url).searchParams;
   const requestedStatus = searchParams.get("status");
   const status = ASSET_STATUSES.find((item) => item === requestedStatus);

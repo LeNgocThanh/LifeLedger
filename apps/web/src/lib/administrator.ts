@@ -1,10 +1,7 @@
 import "server-only";
 
-export function isAdministrator(email: string) {
-  const administratorEmails = (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((item) => item.trim().toLocaleLowerCase())
-    .filter(Boolean);
+import { isAdministratorAccount } from "@/lib/administrator-policy";
 
-  return administratorEmails.includes(email.trim().toLocaleLowerCase());
+export function isAdministrator(user: { email: string; emailVerified: boolean }) {
+  return isAdministratorAccount(user, process.env.ADMIN_EMAILS);
 }

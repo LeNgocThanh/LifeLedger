@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CatalogAdmin } from "@/components/catalog-admin";
+import { PageContainer, PageHeader } from "@/components/page-layout";
 import { isAdministrator } from "@/lib/administrator";
 import { listCatalogItems } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
@@ -13,21 +13,18 @@ export default async function CatalogAdminPage() {
     redirect("/login");
   }
 
-  if (!isAdministrator(context.session.user.email)) {
+  if (!isAdministrator(context.session.user)) {
     notFound();
   }
 
   return (
-    <main className="content-page">
-      <header className="content-header">
-        <div>
-          <Link className="back-link" href="/">Tổng quan</Link>
-          <p className="eyebrow">Administrator</p>
-          <h1>Danh mục linh kiện và vật tư</h1>
-          <p className="content-description">Thiết lập danh mục chuẩn dùng chung cho toàn bộ người dùng.</p>
-        </div>
-      </header>
+    <PageContainer>
+      <PageHeader
+        title="Danh mục linh kiện và vật tư"
+        eyebrow="Quản trị hệ thống"
+        description="Thiết lập danh mục chuẩn dùng chung cho toàn bộ người dùng."
+      />
       <CatalogAdmin initialItems={await listCatalogItems(true)} />
-    </main>
+    </PageContainer>
   );
 }

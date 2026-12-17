@@ -32,7 +32,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Mời thành viên bằng liên kết có thời hạn, đổi vai trò và xóa thành viên.
 - Đưa một tài sản vào nhiều không gian trong cùng cơ sở dữ liệu.
 - Quyền sửa tài sản được kiểm tra theo không gian quản lý gốc.
-- Administrator được xác định bằng danh sách email trong biến môi trường `ADMIN_EMAILS`.
+- Administrator được xác định bằng danh sách email trong biến môi trường `ADMIN_EMAILS` và tài khoản phải được người giữ máy chủ xác nhận bằng `pnpm admin:verify`.
 
 ### Quản lý tài sản
 
@@ -40,6 +40,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Thêm và chỉnh sửa tài sản.
 - Lưu loại, trạng thái, vị trí, hãng, model, số sê-ri và mô tả.
 - Lưu ngày mua, giá mua, nơi mua, địa chỉ, số điện thoại cửa hàng, hình thức thanh toán và mã đơn hàng.
+- Đưa tài sản vào thùng rác 7 ngày, khôi phục và xóa vĩnh viễn theo quyền (trên web).
 - Các nhóm tài sản ban đầu gồm xe cộ, máy móc, đồ điện tử, nội thất, đồ gia dụng và loại khác.
 
 ### Giấy tờ và hình ảnh
@@ -211,7 +212,19 @@ Mặc định web và API chạy tại `http://localhost:3000`.
 ### 6. Tạo administrator và seed danh mục
 
 1. Đăng ký tài khoản có email nằm trong `ADMIN_EMAILS`.
-2. Chạy:
+2. Xem tài khoản đang dùng email đó, gồm tên hiển thị và ngày đăng ký:
+
+```bash
+pnpm admin:verify admin@example.com
+```
+
+3. Nếu đúng là tài khoản của bạn, xác nhận để cấp quyền. Nếu không phải, đừng xác nhận: ai đó đã đăng ký trước bằng email này.
+
+```bash
+pnpm admin:verify admin@example.com --confirm
+```
+
+4. Thêm danh mục mẫu:
 
 ```bash
 pnpm --filter @qlts/web db:seed:catalog

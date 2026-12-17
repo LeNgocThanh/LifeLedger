@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "admin:verify": "node scripts/verify-admin.mjs",
     "db:seed:catalog": "node scripts/seed-catalog.mjs",
     "db:studio": "drizzle-kit studio"
   },

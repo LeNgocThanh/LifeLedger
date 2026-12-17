@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
   }
 
-  if (!isAdministrator(context.session.user.email)) {
+  if (!isAdministrator(context.session.user)) {
     return Response.json({ message: "Bạn không có quyền quản trị." }, { status: 403 });
   }
 

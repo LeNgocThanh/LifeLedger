@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     spaceName: currentContext.space.name,
     userName: currentContext.session.user.name,
     role: currentContext.role,
-    isAdministrator: isAdministrator(currentContext.session.user.email),
+    isAdministrator: isAdministrator(currentContext.session.user),
   } : null;
 
   return (

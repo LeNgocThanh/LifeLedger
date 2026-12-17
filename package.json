@@ -11,6 +11,7 @@
     "test": "turbo test",
     "typecheck": "turbo typecheck",
     "lint": "turbo lint",
+    "admin:verify": "pnpm --filter @qlts/web admin:verify",
     "db:generate": "pnpm --filter @qlts/web db:generate",
     "db:migrate": "pnpm --filter @qlts/web db:migrate",
     "db:studio": "pnpm --filter @qlts/web db:studio"

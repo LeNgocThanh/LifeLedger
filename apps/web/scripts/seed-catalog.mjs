@@ -98,13 +98,13 @@ const pool = new Pool({ connectionString: databaseUrl });
 
 try {
   const administratorResult = await pool.query(
-    "SELECT id, email FROM users WHERE lower(email) = ANY($1::text[]) ORDER BY created_at LIMIT 1",
+    "SELECT id, email FROM users WHERE lower(email) = ANY($1::text[]) AND email_verified ORDER BY created_at LIMIT 1",
     [administratorEmails],
   );
   const administrator = administratorResult.rows[0];
 
   if (!administrator) {
-    throw new Error("Không tìm thấy tài khoản nào trong ADMIN_EMAILS. Hãy đăng ký tài khoản administrator trước.");
+    throw new Error("Không tìm thấy tài khoản đã xác nhận nào trong ADMIN_EMAILS. Hãy đăng ký rồi chạy: pnpm admin:verify <email> --confirm");
   }
 
   const existingResult = await pool.query(

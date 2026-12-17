@@ -41,7 +41,7 @@ Quy tắc cấu hình quan trọng:
 
 - Không commit `.env` lên Git.
 - `BETTER_AUTH_URL` phải đúng địa chỉ người dùng mở trên trình duyệt, bao gồm `https://` và cổng nếu có.
-- `ADMIN_EMAILS` có thể chứa nhiều email, phân cách bằng dấu phẩy.
+- `ADMIN_EMAILS` có thể chứa nhiều email, phân cách bằng dấu phẩy. Mỗi tài khoản còn phải được xác nhận, xem mục 3.
 - Giữ `WEB_HOST=127.0.0.1` khi dùng reverse proxy trên cùng máy.
 - Chỉ đặt `WEB_HOST=0.0.0.0` khi cần truy cập trực tiếp từ mạng LAN và đã cấu hình tường lửa phù hợp.
 
@@ -74,6 +74,15 @@ http://localhost:3000/api/v1/status
 ```
 
 Khi phản hồi có `status: "ok"` và `database: "connected"`, web và PostgreSQL đã kết nối thành công.
+
+Đăng ký tài khoản quản trị trên web, rồi xem và xác nhận tài khoản đó:
+
+```bash
+docker compose run --rm migrate pnpm admin:verify admin@example.com
+docker compose run --rm migrate pnpm admin:verify admin@example.com --confirm
+```
+
+Chỉ thêm `--confirm` khi tên hiển thị và ngày đăng ký đúng là của bạn. Container này không nhận `ADMIN_EMAILS` nên có thể báo email chưa nằm trong danh sách; hãy kiểm tra giá trị trong `.env`.
 
 ## 4. Triển khai trên máy tính hoặc NAS
 

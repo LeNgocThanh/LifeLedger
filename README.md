@@ -147,8 +147,8 @@ qlts/
 
 ## Yêu cầu môi trường
 
-- Node.js tương thích với Next.js 16 và Expo 57.
-- pnpm 11.
+- Node.js tương thích với Next.js 16 và Expo 58.
+- pnpm 12.
 - PostgreSQL 17 hoặc một PostgreSQL tương thích.
 - Docker và Docker Compose nếu muốn chạy PostgreSQL bằng container.
 - Tài khoản Cloudinary để sử dụng chức năng tải tệp hiện tại.

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gia Sản",
+    "name": "Tài sản",
     "slug": "gia-san",
     "scheme": "giasan",
     "version": "1.0.0",
@@ -24,7 +24,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

@@ -28,7 +28,7 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.page}>
-      <View style={styles.brand}><Text style={styles.brandMark}>G</Text><Text style={styles.brandName}>Gia Sản</Text></View>
+      <View style={styles.brand}><Text style={styles.brandMark}>T</Text><Text style={styles.brandName}>Tài sản</Text></View>
       <View style={styles.panel}>
         <Text style={styles.eyebrow}>ỨNG DỤNG MOBILE</Text>
         <Text style={styles.title}>Đăng nhập</Text>

@@ -3,9 +3,9 @@
 FROM node:22-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
+# Corepack trong Node 22 chưa chạy được pnpm 12. Giữ phiên bản khớp "packageManager" trong package.json.
 RUN apk add --no-cache libc6-compat \
-  && corepack enable \
-  && corepack prepare pnpm@11.22.0 --activate
+  && npm install --global pnpm@12.29.0
 WORKDIR /app
 
 FROM base AS dependencies

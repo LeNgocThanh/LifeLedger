@@ -67,7 +67,7 @@ export default function AssetsScreen() {
             {isLoading ? <ActivityIndicator color={colors.brand} size="large" style={styles.loader} /> : null}
           </>
         )}
-        ListEmptyComponent={!isLoading ? <Text style={styles.empty}>Không tìm thấy tài sản.</Text> : null}
+        ListEmptyComponent={!isLoading ? <Text style={styles.empty}>Không tìm thấy tài sản.</Text> : undefined}
         refreshControl={<RefreshControl onRefresh={() => void loadAssets(appliedQuery, true)} refreshing={isRefreshing} tintColor={colors.brand} />}
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push(`/assets/${item.id}`)} style={styles.card}>

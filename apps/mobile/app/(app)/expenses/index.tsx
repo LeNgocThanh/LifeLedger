@@ -44,7 +44,7 @@ export default function ExpensesScreen() {
       <View style={styles.searchBar}><TextInput onChangeText={setQuery} onSubmitEditing={search} placeholder="Nội dung, nơi mua hoặc mặt hàng" returnKeyType="search" style={styles.searchInput} value={query} /><Pressable onPress={search} style={styles.searchButton}><Text style={styles.searchButtonText}>Tìm</Text></Pressable></View>
       {error ? <Text style={styles.error}>{error}</Text> : null}{isLoading ? <ActivityIndicator color={colors.brand} size="large" style={styles.loader} /> : null}
     </>}
-    ListEmptyComponent={!isLoading ? <Text style={styles.empty}>Chưa có khoản chi.</Text> : null}
+    ListEmptyComponent={!isLoading ? <Text style={styles.empty}>Chưa có khoản chi.</Text> : undefined}
     refreshControl={<RefreshControl onRefresh={() => void loadExpenses(appliedQuery, true)} refreshing={isRefreshing} tintColor={colors.brand} />}
     renderItem={({ item }) => <Pressable onPress={() => router.push(`/expenses/${item.id}/edit` as Href)} style={styles.card}><View style={styles.cardContent}><Text style={styles.expenseTitle}>{item.title}</Text><Text style={styles.meta}>{new Date(item.occurredAt).toLocaleDateString("vi-VN")}{item.merchantName ? ` · ${item.merchantName}` : ""}</Text><Text style={styles.meta}>{item.items.map((value) => value.name).join(", ")}</Text></View><View><Text style={styles.amount}>{Number(item.actualPaidAmount).toLocaleString("vi-VN")} ₫</Text><Text style={styles.status}>{item.statusLabel}</Text></View></Pressable>}
   /></SafeAreaView>;

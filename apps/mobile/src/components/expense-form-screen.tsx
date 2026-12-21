@@ -5,9 +5,10 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { apiFetch } from "../lib/api";
 import { formatCurrency, toNumberInput } from "../lib/format";
-import type { AssetSummary, CatalogItem, ExpenseTransaction } from "../lib/types";
+import type { AssetSummary, CatalogItem, ExpenseTransaction, SpaceMember } from "../lib/types";
 import { colors } from "../theme";
 import { FormScreen } from "./form-screen";
+import type { QuickExpenseValues } from "./quick-expense-screen";
 import { Button, Field, FieldRow, Section, SelectField, TextAction, toSelectOptions } from "./ui";
 
 type FormItem = {
@@ -21,13 +22,14 @@ function toLocalDate(date: Date) {
 
 const emptyItem = (key: number): FormItem => ({ key, catalogItemId: "", linkedAssetId: "", name: "", category: "Khác", quantity: "1", unit: "", unitPrice: "", discountAmount: "", notes: "" });
 
-export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?: ExpenseTransaction; assets: AssetSummary[]; catalogItems: CatalogItem[] }) {
-  const [title, setTitle] = useState(expense?.title ?? "");
-  const [occurredAt, setOccurredAt] = useState(toLocalDate(expense ? new Date(expense.occurredAt) : new Date()));
-  const [merchantName, setMerchantName] = useState(expense?.merchantName ?? "");
+export function ExpenseFormScreen({ expense, draft, assets, catalogItems, members }: { expense?: ExpenseTransaction; draft?: QuickExpenseValues; assets: AssetSummary[]; catalogItems: CatalogItem[]; members: SpaceMember[] }) {
+  const [title, setTitle] = useState(expense?.title ?? draft?.title ?? "");
+  const [occurredAt, setOccurredAt] = useState(expense ? toLocalDate(new Date(expense.occurredAt)) : draft?.date ?? toLocalDate(new Date()));
+  const [paidByUserId, setPaidByUserId] = useState(expense?.paidByUserId ?? draft?.paidByUserId ?? "");
+  const [merchantName, setMerchantName] = useState(expense?.merchantName ?? draft?.merchantName ?? "");
   const [merchantAddress, setMerchantAddress] = useState(expense?.merchantAddress ?? "");
   const [merchantPhone, setMerchantPhone] = useState(expense?.merchantPhone ?? "");
-  const [paymentMethod, setPaymentMethod] = useState(expense?.paymentMethod ?? "");
+  const [paymentMethod, setPaymentMethod] = useState(expense?.paymentMethod ?? draft?.paymentMethod ?? "");
   const [orderNumber, setOrderNumber] = useState(expense?.orderNumber ?? "");
   const [status, setStatus] = useState(expense?.statusLabel ?? "Hoàn tất");
   const [discountAmount, setDiscountAmount] = useState(toNumberInput(expense?.discountAmount));
@@ -38,7 +40,7 @@ export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?:
     key: index + 1, id: item.id, catalogItemId: item.catalogItemId ?? "", linkedAssetId: item.linkedAssetId ?? "", name: item.name,
     category: item.category ?? "Khác", quantity: toNumberInput(item.quantity), unit: item.unit ?? "", unitPrice: toNumberInput(item.unitPrice),
     discountAmount: toNumberInput(item.discountAmount), notes: item.notes ?? "",
-  })) ?? [emptyItem(1)]);
+  })) ?? [draft ? { ...emptyItem(1), name: draft.title, category: draft.category, unitPrice: draft.amount ? String(draft.amount) : "" } : emptyItem(1)]);
   const [nextKey, setNextKey] = useState((expense?.items.length ?? 1) + 1);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,7 +77,7 @@ export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?:
         method: expense ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title, occurredAt: date.toISOString(), merchantName, merchantAddress, merchantPhone, paymentMethod, orderNumber,
+          title, occurredAt: date.toISOString(), paidByUserId, merchantName, merchantAddress, merchantPhone, paymentMethod, orderNumber,
           status, currency: "VND", discountAmount: Number(discountAmount || 0), feeAmount: Number(feeAmount || 0),
           actualPaidAmount: actualPaidAmount.trim() ? Number(actualPaidAmount) : expectedTotal, notes,
           items: items.map(({ key: _key, ...item }) => ({ ...item, quantity: Number(item.quantity), unitPrice: Number(item.unitPrice || 0), discountAmount: Number(item.discountAmount || 0) })),
@@ -108,6 +110,7 @@ export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?:
       <Section title="Thông tin khoản chi">
         <Field label="Nội dung *" onChangeText={setTitle} value={title} />
         <Field label="Ngày chi" onChangeText={setOccurredAt} placeholder="YYYY-MM-DD" value={occurredAt} />
+        {members.length > 1 ? <SelectField label="Người chi" onChange={setPaidByUserId} options={members.map((member) => ({ label: member.displayName, value: member.userId }))} value={paidByUserId} /> : null}
         <SelectField label="Trạng thái" onChange={setStatus} options={toSelectOptions(EXPENSE_STATUSES)} value={status} />
         <Field label="Nơi mua" onChangeText={setMerchantName} value={merchantName} />
         <Field label="Địa chỉ mua" multiline onChangeText={setMerchantAddress} value={merchantAddress} />

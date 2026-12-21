@@ -17,9 +17,11 @@ export async function GET(request: Request) {
   if (!context) return Response.json({ message: "Bạn cần đăng nhập." }, { status: 401 });
 
   const searchParams = new URL(request.url).searchParams;
+  const limit = Number(searchParams.get("limit"));
   return Response.json({ data: await listExpensesForSpace(context.space.id, {
     query: searchParams.get("q") ?? undefined,
     trash: searchParams.get("trash") === "true",
+    limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 500) : undefined,
   }) });
 }
 

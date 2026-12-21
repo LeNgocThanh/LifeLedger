@@ -37,7 +37,15 @@ export const EXPENSE_STATUSES = [
   "Đã hủy",
 ] as const;
 
+/** Nhóm chi hằng ngày đứng trước để ghi chi nhanh; các nhóm tài sản giữ nguyên tên vì dữ liệu cũ đang dùng. */
 export const EXPENSE_CATEGORIES = [
+  "Ăn uống",
+  "Đi lại",
+  "Hóa đơn điện nước",
+  "Mua sắm",
+  "Sức khỏe",
+  "Giáo dục",
+  "Hiếu hỉ",
   "Mua tài sản",
   "Bảo trì và sửa chữa",
   "Linh kiện và vật tư",
@@ -67,3 +75,112 @@ export type ApiStatus = {
   database: "connected" | "unavailable";
   timestamp: string;
 };
+
+export const QUICK_PAYMENT_METHODS = ["Tiền mặt", "Chuyển khoản", "Thẻ"] as const;
+
+/** Đọc số tiền người dùng gõ: bỏ dấu chấm, phẩy, khoảng trắng; hiểu "35k" là 35.000 và "1tr2" là 1.200.000. */
+export function parseMoneyInput(text: string): number {
+  const value = text.trim().toLowerCase().replace(/[\s.,đ]/g, "");
+  const million = /^(\d+)tr(\d*)$/.exec(value);
+  if (million) {
+    const fraction = million[2] ? Number(`0.${million[2]}`) : 0;
+    return Math.round((Number(million[1]) + fraction) * 1_000_000);
+  }
+  const thousand = /^(\d+)k$/.exec(value);
+  if (thousand) return Number(thousand[1]) * 1_000;
+  return /^\d+$/.test(value) ? Number(value) : Number.NaN;
+}
+
+/** Nhóm chữ số theo hàng nghìn khi đang gõ, ví dụ "35000" thành "35.000". Giữ nguyên nếu người dùng gõ "k" hoặc "tr". */
+export function formatMoneyInput(text: string): string {
+  if (/[a-z]/i.test(text)) return text;
+  const digits = text.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+export type QuickExpenseDraft = {
+  title: string;
+  amount: number;
+  category: string;
+  occurredAt: string;
+  merchantName?: string;
+  paymentMethod?: string;
+  paidByUserId?: string;
+};
+
+/** Khoản chi nhanh là một khoản chi bình thường có đúng một mục, nên báo cáo và form chi tiết dùng lại được. */
+export function buildQuickExpenseInput(draft: QuickExpenseDraft) {
+  const title = draft.title.trim();
+  return {
+    title,
+    occurredAt: draft.occurredAt,
+    paidByUserId: draft.paidByUserId ?? "",
+    merchantName: draft.merchantName?.trim() ?? "",
+    paymentMethod: draft.paymentMethod ?? "",
+    status: "Hoàn tất" as const,
+    currency: "VND",
+    discountAmount: 0,
+    feeAmount: 0,
+    actualPaidAmount: draft.amount,
+    notes: "",
+    items: [{
+      catalogItemId: "",
+      linkedAssetId: "",
+      name: title,
+      category: draft.category,
+      quantity: 1,
+      unit: "",
+      unitPrice: draft.amount,
+      discountAmount: 0,
+      notes: "",
+    }],
+  };
+}
+
+export type ExpenseSuggestion = {
+  title: string;
+  category: string;
+  amount: number;
+  merchantName: string;
+  paymentMethod: string;
+};
+
+type SuggestionSource = {
+  title: string;
+  merchantName: string | null;
+  paymentMethod: string | null;
+  actualPaidAmount: string | number;
+  items: Array<{ category: string | null }>;
+};
+
+/**
+ * Gợi ý các khoản hay ghi, từ danh sách khoản chi mới nhất trước.
+ * Khoản ghi nhiều lần đứng trước; cùng số lần thì khoản gần đây hơn đứng trước. Số tiền, nơi mua lấy từ lần gần nhất.
+ */
+export function buildExpenseSuggestions(expenses: SuggestionSource[], limit = 6): ExpenseSuggestion[] {
+  const groups = new Map<string, { suggestion: ExpenseSuggestion; count: number; order: number }>();
+  expenses.forEach((expense, order) => {
+    const key = expense.title.trim().toLocaleLowerCase("vi");
+    if (!key) return;
+    const group = groups.get(key);
+    if (group) {
+      group.count += 1;
+      return;
+    }
+    groups.set(key, {
+      count: 1,
+      order,
+      suggestion: {
+        title: expense.title.trim(),
+        category: expense.items[0]?.category ?? "Khác",
+        amount: Number(expense.actualPaidAmount),
+        merchantName: expense.merchantName ?? "",
+        paymentMethod: expense.paymentMethod ?? "",
+      },
+    });
+  });
+  return [...groups.values()]
+    .sort((left, right) => right.count - left.count || left.order - right.order)
+    .slice(0, limit)
+    .map((group) => group.suggestion);
+}

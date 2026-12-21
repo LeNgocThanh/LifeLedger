@@ -155,7 +155,9 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 
 ## Lịch sử dùng tiền
 
-- API danh sách và tạo khoản chi sử dụng `GET /api/v1/expenses` và `POST /api/v1/expenses`.
+- API danh sách và tạo khoản chi sử dụng `GET /api/v1/expenses` và `POST /api/v1/expenses`. `GET` nhận thêm `limit` (tối đa 500) để lấy các khoản mới nhất.
+- Ghi chi nhanh tạo một khoản chi bình thường có đúng một mục (`buildQuickExpenseInput` trong `@qlts/domain`), nên báo cáo và form chi tiết dùng lại được. Gợi ý "Hay ghi" lấy từ 100 khoản gần nhất (`buildExpenseSuggestions`).
+- Form khoản chi luôn gửi `paidByUserId`; nếu không gửi, máy chủ ghi người chi là người đang lưu.
 - API xem, sửa và đưa vào thùng rác sử dụng `GET`, `PATCH` và `DELETE /api/v1/expenses/:id`.
 - Chủ không gian khôi phục bằng `POST /api/v1/expenses/:id/restore` và xóa vĩnh viễn bằng `DELETE /api/v1/expenses/:id/permanent`.
 - `expense_transactions` lưu thông tin giao dịch, người tạo, người thanh toán, người sửa cuối, các tổng tiền và thời điểm xóa.

@@ -4,17 +4,19 @@ import { EXPENSE_CATEGORIES, EXPENSE_STATUSES } from "@qlts/domain";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useState } from "react";
 
+import type { SpaceMemberOption } from "./quick-expense-form";
+
 type Item = { id?: string; catalogItemId: string; name: string; category: string; quantity: number; unit: string; unitPrice: number; discountAmount: number; linkedAssetId: string; notes: string };
 type CatalogItem = { id: string; name: string; category: string | null; brand: string | null; partNumber: string | null; unit: string | null };
 type Values = {
   title: string; occurredAt: string; merchantName: string; merchantAddress: string; merchantPhone: string;
   paymentMethod: string; orderNumber: string; status: string; discountAmount: number; feeAmount: number;
-  actualPaidAmount: number; notes: string; items: Item[];
+  actualPaidAmount: number | ""; notes: string; paidByUserId: string; items: Item[];
 };
 
 const emptyItem: Item = { catalogItemId: "", name: "", category: "Khác", quantity: 1, unit: "", unitPrice: 0, discountAmount: 0, linkedAssetId: "", notes: "" };
 
-export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogItems, defaultOccurredAt, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; trashedAssetIds?: string[]; catalogItems: CatalogItem[]; defaultOccurredAt?: string; initialValues?: Values }) {
+export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogItems, members = [], defaultOccurredAt, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; trashedAssetIds?: string[]; catalogItems: CatalogItem[]; members?: SpaceMemberOption[]; defaultOccurredAt?: string; initialValues?: Values }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>(initialValues?.items ?? [{ ...emptyItem }]);
   const [discountAmount, setDiscountAmount] = useState(initialValues?.discountAmount ?? 0);
@@ -54,7 +56,7 @@ export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogIt
       merchantPhone: String(form.get("merchantPhone") ?? ""), paymentMethod: String(form.get("paymentMethod") ?? ""),
       orderNumber: String(form.get("orderNumber") ?? ""), status: String(form.get("status") ?? "Hoàn tất"), currency: "VND",
       discountAmount, feeAmount, actualPaidAmount: actualPaidAmount === "" ? expectedTotal : actualPaidAmount,
-      notes: String(form.get("notes") ?? ""), items,
+      notes: String(form.get("notes") ?? ""), paidByUserId: String(form.get("paidByUserId") ?? initialValues?.paidByUserId ?? ""), items,
     };
     try {
       const response = await fetch(expenseId ? `/api/v1/expenses/${expenseId}` : "/api/v1/expenses", {
@@ -81,6 +83,7 @@ export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogIt
         <div className="form-grid">
           <label className="full-field">Nội dung <strong>*</strong><input defaultValue={initialValues?.title} maxLength={200} name="title" placeholder="Ví dụ: Mua máy lọc không khí" required /></label>
           <label>Thời điểm chi<input defaultValue={initialValues?.occurredAt ?? defaultOccurredAt} name="occurredAt" required type="datetime-local" /></label>
+          {members.length > 1 ? <label>Người chi<select defaultValue={initialValues?.paidByUserId} name="paidByUserId">{members.map((member) => <option key={member.userId} value={member.userId}>{member.displayName}</option>)}</select></label> : null}
           <label>Trạng thái<select defaultValue={initialValues?.status ?? "Hoàn tất"} name="status">{EXPENSE_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></label>
           <label>Nơi mua<input defaultValue={initialValues?.merchantName} maxLength={200} name="merchantName" /></label>
           <label>Số điện thoại<input defaultValue={initialValues?.merchantPhone} maxLength={30} name="merchantPhone" /></label>

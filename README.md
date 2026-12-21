@@ -14,6 +14,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 ## Mục tiêu sản phẩm
 
 - Quản lý tập trung thông tin, giấy tờ và toàn bộ lịch sử vòng đời tài sản.
+- Ghi chi nhanh trên web và mobile: chỉ cần số tiền, nội dung và nhóm chi; gợi ý các khoản hay ghi; chọn người chi trong không gian gia đình.
 - Kết nối khoản chi với tài sản để tránh nhập dữ liệu và tính giá trị hai lần.
 - Hỗ trợ tìm kiếm sâu theo tài sản, lịch sử, linh kiện, vật tư và khoản chi.
 - Dữ liệu riêng tư theo mặc định.

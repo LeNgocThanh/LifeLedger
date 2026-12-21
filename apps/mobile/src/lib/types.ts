@@ -92,6 +92,7 @@ export type ExpenseItem = {
 export type ExpenseTransaction = {
   id: string;
   title: string;
+  paidByUserId: string;
   occurredAt: string;
   merchantName: string | null;
   merchantAddress: string | null;
@@ -106,6 +107,11 @@ export type ExpenseTransaction = {
   actualPaidAmount: string;
   notes: string | null;
   items: ExpenseItem[];
+};
+
+export type SpaceMember = {
+  userId: string;
+  displayName: string;
 };
 
 export type SpaceSummary = {

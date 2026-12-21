@@ -117,6 +117,37 @@ export function FieldRow({ children }: { children: ReactNode[] }) {
   return <View style={styles.fieldRow}>{children.map((child, index) => <View key={index} style={styles.flex}>{child}</View>)}</View>;
 }
 
+/** Hàng nút chọn nhanh, bấm một lần là chọn; bấm lại nút đang chọn thì bỏ chọn nếu cho phép. */
+export function ChoiceChips({ label, options, value, onChange, allowClear = false }: {
+  label?: string;
+  options: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+  allowClear?: boolean;
+}) {
+  return (
+    <View style={styles.field}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={styles.chips}>
+        {options.map((option) => {
+          const isSelected = option === value;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              key={option}
+              onPress={() => onChange(isSelected && allowClear ? "" : option)}
+              style={({ pressed }) => [styles.chip, isSelected && styles.chipSelected, pressed && styles.dimmed]}
+            >
+              <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{option}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export type SelectOption = { label: string; value: string };
 
 export function toSelectOptions(values: readonly string[]): SelectOption[] {
@@ -254,6 +285,11 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: "700" },
   field: { marginBottom: 14 },
   fieldRow: { flexDirection: "row", gap: spacing.gap },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { minHeight: 38, justifyContent: "center", paddingHorizontal: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 999, backgroundColor: colors.surface },
+  chipSelected: { borderColor: colors.brand, backgroundColor: colors.brandSoft },
+  chipText: { color: colors.ink, fontSize: 14 },
+  chipTextSelected: { color: colors.brand, fontWeight: "600" },
   label: { marginBottom: 6, color: colors.ink, fontSize: 14, fontWeight: "500" },
   input: { minHeight: controlHeight, paddingHorizontal: 12, color: colors.ink, fontSize: 15, borderWidth: 1, borderColor: colors.input, borderRadius: radius.control, backgroundColor: colors.surface },
   textarea: { minHeight: 88, paddingTop: 12, paddingBottom: 12, textAlignVertical: "top" },

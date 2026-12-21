@@ -18,7 +18,7 @@ export const expenseStatusLabelByDatabase = Object.fromEntries(
   Object.entries(expenseStatusByLabel).map(([label, value]) => [value, label]),
 ) as Record<(typeof expenseStatusByLabel)[ExpenseStatus], ExpenseStatus>;
 
-export async function listExpensesForSpace(spaceId: string, options: { query?: string; trash?: boolean } = {}) {
+export async function listExpensesForSpace(spaceId: string, options: { query?: string; trash?: boolean; limit?: number } = {}) {
   await getDatabase().delete(expenseTransactions).where(and(
     eq(expenseTransactions.spaceId, spaceId),
     isNotNull(expenseTransactions.purgeAfter),
@@ -50,7 +50,8 @@ export async function listExpensesForSpace(spaceId: string, options: { query?: s
         matchingItems ? exists(matchingItems) : undefined,
       ) : undefined,
     ))
-    .orderBy(desc(expenseTransactions.occurredAt), desc(expenseTransactions.createdAt));
+    .orderBy(desc(expenseTransactions.occurredAt), desc(expenseTransactions.createdAt))
+    .limit(options.limit ?? Number.MAX_SAFE_INTEGER);
 
   if (transactions.length === 0) return [];
 

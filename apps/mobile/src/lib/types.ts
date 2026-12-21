@@ -109,6 +109,25 @@ export type ExpenseTransaction = {
   items: ExpenseItem[];
 };
 
+export type SpendingGroup = { key: string; amount: number; count: number };
+
+/** Báo cáo chi tiêu một tháng, từ `GET /api/v1/reports/spending`. */
+export type SpendingReport = {
+  month: string;
+  previousMonth: string;
+  nextMonth: string;
+  currentMonth: string;
+  monthLabel: string;
+  changeLabel: string;
+  currency: string;
+  total: number;
+  previousTotal: number;
+  count: number;
+  categories: SpendingGroup[];
+  payers: Array<SpendingGroup & { name: string }>;
+  entries: Array<{ id: string; title: string; occurredAt: string; category: string; amount: number }>;
+};
+
 export type SpaceMember = {
   userId: string;
   displayName: string;

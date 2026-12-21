@@ -2,16 +2,18 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
+import { MonthSummaryCard } from "../../../../src/components/spending";
 import { Button, EmptyNote, ErrorMessage, ScreenHeader, SearchBar } from "../../../../src/components/ui";
 import { apiFetch } from "../../../../src/lib/api";
 import { formatCurrency, formatDate } from "../../../../src/lib/format";
-import type { ExpenseTransaction } from "../../../../src/lib/types";
+import type { ExpenseTransaction, SpendingReport } from "../../../../src/lib/types";
 import { useActiveSpace } from "../../../../src/lib/use-active-space";
 import { colors, listStyles } from "../../../../src/theme";
 
 export default function ExpensesScreen() {
   const space = useActiveSpace();
   const [expenses, setExpenses] = useState<ExpenseTransaction[]>([]);
+  const [report, setReport] = useState<SpendingReport | null>(null);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +25,13 @@ export default function ExpensesScreen() {
     setError("");
     try {
       const suffix = appliedQuery ? `?q=${encodeURIComponent(appliedQuery)}` : "";
-      setExpenses(await apiFetch<ExpenseTransaction[]>(`/api/v1/expenses${suffix}`));
+      const [loadedExpenses, loadedReport] = await Promise.all([
+        apiFetch<ExpenseTransaction[]>(`/api/v1/expenses${suffix}`),
+        // Thẻ tháng này chỉ là phần phụ; lỗi thì vẫn hiện danh sách.
+        apiFetch<SpendingReport>("/api/v1/reports/spending").catch(() => null),
+      ]);
+      setExpenses(loadedExpenses);
+      setReport(loadedReport);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Không thể tải lịch sử chi.");
     } finally {
@@ -56,6 +64,7 @@ export default function ExpensesScreen() {
         data={expenses}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={report && !appliedQuery ? <MonthSummaryCard onPress={() => router.push("/expenses/summary")} report={report} /> : undefined}
         ListEmptyComponent={isLoading
           ? <ActivityIndicator size="large" style={listStyles.loader} />
           : error ? undefined : <EmptyNote>{appliedQuery ? "Không tìm thấy khoản chi phù hợp." : "Chưa có khoản chi nào."}</EmptyNote>}

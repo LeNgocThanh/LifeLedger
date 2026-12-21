@@ -1,4 +1,4 @@
-import { ArrowRight, Boxes, ChevronRight, Package, Plus, Receipt, Wallet, Wrench } from "lucide-react";
+import { ArrowRight, Boxes, CalendarDays, ChevronRight, Package, Plus, Receipt, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 import { listExpensesForSpace } from "@/lib/expenses";
+import { describeChange, getMonthKey, summarizeSpending } from "@/lib/spending-summary";
 
 function formatCurrency(value: number, currency = "VND") {
   return new Intl.NumberFormat("vi-VN", {
@@ -69,6 +70,7 @@ export default async function Home() {
   const eligibleExpenses = expenses.filter((expense) => !["refunded", "canceled"].includes(expense.status));
   const totalSpent = eligibleExpenses.reduce((total, expense) => total + Number(expense.actualPaidAmount), 0);
   const now = new Date();
+  const thisMonth = summarizeSpending(expenses, getMonthKey(now, personalSpace.timezone), personalSpace.timezone);
   const currentDate = getDateParts(now, personalSpace.timezone);
   const currentCalendarValue = calendarValue(currentDate);
   const currentDay = new Date(currentCalendarValue).getUTCDay();
@@ -148,9 +150,17 @@ export default async function Home() {
       </div>
 
       <section className="space-y-4 pt-4">
-        <SectionHeading title="Lịch sử dùng tiền" href="/expenses" action="Xem lịch sử" />
+        <SectionHeading title="Lịch sử dùng tiền" href="/expenses/summary" action="Báo cáo tháng" />
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
+          <Link className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary" href="/expenses/summary">
+            <StatCard
+              label="Chi tháng này"
+              value={formatCurrency(thisMonth.total, personalSpace.defaultCurrency)}
+              note={`${thisMonth.count} khoản · ${describeChange(thisMonth.total, thisMonth.previousTotal)}`}
+              icon={CalendarDays}
+            />
+          </Link>
           <StatCard
             label="Tổng thực trả từ trước đến nay"
             value={formatCurrency(totalSpent, personalSpace.defaultCurrency)}

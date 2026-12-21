@@ -2,13 +2,9 @@
 
 ## Cấu hình
 
-Tạo `apps/mobile/.env.local` từ `.env.example`:
+Khi chạy thử, app tự dùng IP của máy đang chạy Metro với cổng 3000. Web/API phải đang chạy bằng `pnpm dev:web`.
 
-```env
-EXPO_PUBLIC_API_URL=http://192.168.1.10:3000
-```
-
-Khi chạy trên điện thoại thật, không dùng `localhost`; hãy dùng IP LAN, tên miền HTTPS hoặc địa chỉ VPN của máy chạy web/API.
+Chỉ tạo `apps/mobile/.env` từ `.env.example` và đặt `EXPO_PUBLIC_API_URL` khi dùng máy chủ khác, chế độ tunnel hoặc khi đóng gói app. Không dùng `localhost` cho điện thoại thật.
 
 ## Chạy ứng dụng
 

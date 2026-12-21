@@ -105,7 +105,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Mobile sử dụng plugin Expo của Better Auth; cookie và session được lưu bằng SecureStore, không dùng AsyncStorage cho thông tin xác thực.
 - Mobile gửi cookie lấy từ SecureStore trong header khi gọi API nghiệp vụ.
 - Mobile lưu ID không gian hiện hành riêng trong SecureStore và gửi qua `X-QLTS-Space-Id`; server chỉ chấp nhận khi người dùng thực sự là thành viên.
-- Địa chỉ máy chủ mobile được cấu hình bằng `EXPO_PUBLIC_API_URL`; đây là địa chỉ API công khai, không chứa bí mật.
+- Địa chỉ máy chủ mobile được cấu hình bằng `EXPO_PUBLIC_API_URL`; khi phát triển mà để trống, app dùng IP của máy chạy Metro với cổng 3000. Đây là địa chỉ API công khai, không chứa bí mật.
 
 ## Không gian gia đình và quyền quản lý gốc
 
@@ -164,7 +164,7 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Tìm kiếm khoản chi đi sâu vào tên, danh mục và ghi chú của từng mặt hàng.
 - Bản ghi bị xóa mềm có `deleted_at` và `purge_after`; dữ liệu hết hạn 7 ngày được dọn khi truy cập danh sách khoản chi.
 - Owner có toàn quyền; manager được tạo, sửa và xóa mềm; viewer chỉ được xem.
-- Web đã có timeline, form nhiều mặt hàng, chỉnh sửa và thùng rác. Mobile đã có danh sách, tìm kiếm, tạo và sửa khoản chi; thùng rác hiện được quản lý trên web tại `/trash`, gồm cả tài sản và khoản chi.
+- Web đã có timeline, form nhiều mặt hàng, chỉnh sửa và thùng rác. Mobile đã có danh sách, tìm kiếm, tạo và sửa khoản chi; mobile cũng đưa được tài sản vào thùng rác; việc xem, khôi phục và xóa vĩnh viễn được thực hiện trên web tại `/trash`, gồm cả tài sản và khoản chi.
 - Dòng hàng chưa liên kết có thể mở `/assets/new?expenseItemId=:id` để điền sẵn biểu mẫu tài sản từ dữ liệu giao dịch.
 - API tạo và sửa khoản chi trả `itemIds` theo đúng thứ tự gửi lên; form dùng ID của nút submit để lưu khoản chi rồi chuyển tới dòng hàng cần tạo tài sản.
 - `POST /api/v1/assets` nhận `expenseItemId` tùy chọn, kiểm tra dòng hàng thuộc không gian hiện hành, tạo tài sản và cập nhật `expense_items.linked_asset_id` trong cùng transaction.
@@ -184,6 +184,12 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - Aside hiển thị không gian, người dùng, vai trò và tự đánh dấu nhóm trang đang hoạt động.
 - Trang đăng nhập, đăng ký không hiển thị aside. Trang chủ tiếp tục dùng bố cục tổng quan riêng để tránh lặp aside.
 - Các mục hiện có gồm Tổng quan, Tài sản, Lịch sử dùng tiền, Không gian, Chia sẻ, Thùng rác và Danh mục chung đối với administrator.
+
+## Khung giao diện mobile
+
+- Ba màn hình chính Tài sản, Chi tiêu và Không gian nằm trong thanh điều hướng dưới (`app/(app)/(tabs)`); đăng xuất nằm trong màn hình Không gian.
+- Màu, khoảng cách và kiểu danh sách chung nằm trong `src/theme.ts`; nút, ô nhập, ô chọn và đầu trang nằm trong `src/components/ui.tsx`. Biểu mẫu dùng `FormScreen` với nút lưu cố định phía dưới.
+- App chỉ có giao diện sáng. Metro bỏ qua `apps/web` qua `metro.config.js`.
 
 ## Chỉ số trang tổng quan
 

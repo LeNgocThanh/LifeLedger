@@ -1,12 +1,12 @@
 import { ASSET_EVENT_TYPES } from "@qlts/domain";
-import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { apiFetch } from "../lib/api";
+import { toNumberInput } from "../lib/format";
 import type { AssetEvent, CatalogItem } from "../lib/types";
-import { colors } from "../theme";
+import { FormScreen } from "./form-screen";
+import { Button, Field, FieldRow, Section, SelectField, TextAction, toSelectOptions } from "./ui";
 
 type EventItemDraft = {
   key: number;
@@ -31,15 +31,15 @@ export function EventFormScreen({ assetId, event, catalogItems }: { assetId: str
   const [title, setTitle] = useState(event?.title ?? "");
   const [serviceProvider, setServiceProvider] = useState(event?.serviceProvider ?? "");
   const [serviceLocation, setServiceLocation] = useState(event?.serviceLocation ?? "");
-  const [usageValue, setUsageValue] = useState(event?.usageValue ?? "");
+  const [usageValue, setUsageValue] = useState(toNumberInput(event?.usageValue));
   const [usageUnit, setUsageUnit] = useState(event?.usageUnit ?? "");
-  const [laborCost, setLaborCost] = useState(event?.laborCost ?? "");
-  const [otherCost, setOtherCost] = useState(event?.otherCost ?? "");
+  const [laborCost, setLaborCost] = useState(toNumberInput(event?.laborCost));
+  const [otherCost, setOtherCost] = useState(toNumberInput(event?.otherCost));
   const [nextMaintenanceDate, setNextMaintenanceDate] = useState(event?.nextMaintenanceDate ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [items, setItems] = useState<EventItemDraft[]>(event?.items.map((item, index) => ({
     key: index + 1, catalogItemId: item.catalogItemId ?? "", name: item.name, partNumber: item.partNumber ?? "",
-    quantity: item.quantity, unit: item.unit ?? "", unitPrice: item.unitPrice ?? "",
+    quantity: toNumberInput(item.quantity), unit: item.unit ?? "", unitPrice: toNumberInput(item.unitPrice),
     warrantyUntil: item.warrantyUntil ?? "", notes: item.notes ?? "",
   })) ?? []);
   const [nextKey, setNextKey] = useState(items.length + 1);
@@ -71,61 +71,60 @@ export function EventFormScreen({ assetId, event, catalogItems }: { assetId: str
           items: items.map((item) => ({ ...item, key: undefined, quantity: Number(item.quantity), unitPrice: item.unitPrice ? Number(item.unitPrice) : undefined })),
         }),
       });
-      router.replace(`/assets/${assetId}`);
+      router.dismissTo(`/assets/${assetId}`);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Không thể lưu lịch sử.");
     } finally { setIsSubmitting(false); }
   }
 
+  const catalogOptions = [
+    { label: "Tự nhập", value: "" },
+    ...catalogItems.map((item) => ({ label: `${item.name}${item.partNumber ? ` · ${item.partNumber}` : ""}`, value: item.id })),
+  ];
+
+  function selectCatalogItem(key: number, catalogItemId: string) {
+    const selected = catalogItems.find((item) => item.id === catalogItemId);
+    updateItem(key, selected ? { catalogItemId, name: selected.name, partNumber: selected.partNumber ?? "", unit: selected.unit ?? "" } : { catalogItemId: "" });
+  }
+
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.eyebrow}>{event ? "CHỈNH SỬA LỊCH SỬ" : "LỊCH SỬ MỚI"}</Text>
-      <Text style={styles.title}>{event?.title ?? "Thêm lịch sử"}</Text>
-      <View style={styles.section}>
-        <Text style={styles.label}>Loại lịch sử</Text><View style={styles.picker}><Picker onValueChange={setType} selectedValue={type}>{ASSET_EVENT_TYPES.map((item) => <Picker.Item key={item} label={item} value={item} />)}</Picker></View>
-        <Field label="Ngày thực hiện (YYYY-MM-DD)" onChangeText={setOccurredAt} value={occurredAt} />
+    <FormScreen error={error} isSubmitting={isSubmitting} onSubmit={() => void submit()} submitLabel="Lưu lịch sử">
+      <Section title="Nội dung">
+        <SelectField label="Loại lịch sử" onChange={setType} options={toSelectOptions(ASSET_EVENT_TYPES)} value={type} />
+        <Field label="Ngày thực hiện" onChangeText={setOccurredAt} placeholder="YYYY-MM-DD" value={occurredAt} />
         <Field label="Nội dung *" onChangeText={setTitle} value={title} />
         <Field label="Đơn vị thực hiện" onChangeText={setServiceProvider} value={serviceProvider} />
         <Field label="Địa điểm" onChangeText={setServiceLocation} value={serviceLocation} />
-        <Field keyboardType="numeric" label="Chỉ số sử dụng" onChangeText={setUsageValue} value={usageValue} />
-        <Field label="Đơn vị chỉ số" onChangeText={setUsageUnit} value={usageUnit} />
-        <Field keyboardType="numeric" label="Tiền công" onChangeText={setLaborCost} value={laborCost} />
-        <Field keyboardType="numeric" label="Chi phí khác" onChangeText={setOtherCost} value={otherCost} />
-        <Field label="Lịch bảo trì tiếp theo (YYYY-MM-DD)" onChangeText={setNextMaintenanceDate} value={nextMaintenanceDate} />
+        <FieldRow>
+          <Field keyboardType="numeric" label="Chỉ số sử dụng" onChangeText={setUsageValue} value={usageValue} />
+          <Field label="Đơn vị chỉ số" onChangeText={setUsageUnit} placeholder="km, giờ..." value={usageUnit} />
+        </FieldRow>
+        <FieldRow>
+          <Field keyboardType="numeric" label="Tiền công" onChangeText={setLaborCost} value={laborCost} />
+          <Field keyboardType="numeric" label="Chi phí khác" onChangeText={setOtherCost} value={otherCost} />
+        </FieldRow>
+        <Field label="Lịch bảo trì tiếp theo" onChangeText={setNextMaintenanceDate} placeholder="YYYY-MM-DD" value={nextMaintenanceDate} />
         <Field label="Ghi chú" multiline onChangeText={setDescription} value={description} />
-      </View>
-      <View style={styles.section}>
-        <View style={styles.itemsHeader}><Text style={styles.sectionTitle}>Linh kiện và vật tư</Text><Pressable onPress={addItem}><Text style={styles.addText}>＋ Thêm</Text></Pressable></View>
-        {items.map((item, index) => (
-          <View key={item.key} style={styles.itemCard}>
-            <View style={styles.itemsHeader}><Text style={styles.itemTitle}>Hạng mục {index + 1}</Text><Pressable onPress={() => setItems((current) => current.filter((value) => value.key !== item.key))}><Text style={styles.remove}>Xóa</Text></Pressable></View>
-            <Text style={styles.label}>Danh mục chuẩn</Text>
-            <View style={styles.picker}><Picker selectedValue={item.catalogItemId} onValueChange={(value) => {
-              const selected = catalogItems.find((catalogItem) => catalogItem.id === value);
-              updateItem(item.key, selected ? { catalogItemId: value, name: selected.name, partNumber: selected.partNumber ?? "", unit: selected.unit ?? "" } : { catalogItemId: "" });
-            }}><Picker.Item label="Tự nhập" value="" />{catalogItems.map((catalogItem) => <Picker.Item key={catalogItem.id} label={`${catalogItem.name}${catalogItem.partNumber ? ` · ${catalogItem.partNumber}` : ""}`} value={catalogItem.id} />)}</Picker></View>
-            <Field label="Tên *" onChangeText={(value) => updateItem(item.key, { name: value })} value={item.name} />
-            <Field label="Mã linh kiện" onChangeText={(value) => updateItem(item.key, { partNumber: value })} value={item.partNumber} />
+      </Section>
+      {items.map((item, index) => (
+        <Section
+          action={<TextAction danger label="Xóa" onPress={() => setItems((current) => current.filter((value) => value.key !== item.key))} />}
+          key={item.key}
+          title={`Linh kiện ${index + 1}`}
+        >
+          <SelectField label="Danh mục chuẩn" onChange={(value) => selectCatalogItem(item.key, value)} options={catalogOptions} value={item.catalogItemId} />
+          <Field label="Tên *" onChangeText={(value) => updateItem(item.key, { name: value })} value={item.name} />
+          <Field label="Mã linh kiện" onChangeText={(value) => updateItem(item.key, { partNumber: value })} value={item.partNumber} />
+          <FieldRow>
             <Field keyboardType="numeric" label="Số lượng" onChangeText={(value) => updateItem(item.key, { quantity: value })} value={item.quantity} />
             <Field label="Đơn vị" onChangeText={(value) => updateItem(item.key, { unit: value })} value={item.unit} />
-            <Field keyboardType="numeric" label="Đơn giá" onChangeText={(value) => updateItem(item.key, { unitPrice: value })} value={item.unitPrice} />
-            <Field label="Bảo hành đến (YYYY-MM-DD)" onChangeText={(value) => updateItem(item.key, { warrantyUntil: value })} value={item.warrantyUntil} />
-            <Field label="Ghi chú" onChangeText={(value) => updateItem(item.key, { notes: value })} value={item.notes} />
-          </View>
-        ))}
-      </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable disabled={isSubmitting} onPress={submit} style={styles.button}><Text style={styles.buttonText}>{isSubmitting ? "Đang lưu..." : "Lưu lịch sử"}</Text></Pressable>
-    </ScrollView>
+          </FieldRow>
+          <Field keyboardType="numeric" label="Đơn giá" onChangeText={(value) => updateItem(item.key, { unitPrice: value })} value={item.unitPrice} />
+          <Field label="Bảo hành đến" onChangeText={(value) => updateItem(item.key, { warrantyUntil: value })} placeholder="YYYY-MM-DD" value={item.warrantyUntil} />
+          <Field label="Ghi chú" onChangeText={(value) => updateItem(item.key, { notes: value })} value={item.notes} />
+        </Section>
+      ))}
+      <Button icon="add" label="Thêm linh kiện hoặc vật tư" onPress={addItem} variant="secondary" />
+    </FormScreen>
   );
 }
-
-function Field({ label, multiline, ...props }: { label: string; multiline?: boolean } & React.ComponentProps<typeof TextInput>) { return <View><Text style={styles.label}>{label}</Text><TextInput multiline={multiline} style={[styles.input, multiline && styles.textarea]} {...props} /></View>; }
-
-const styles = StyleSheet.create({
-  container: { padding: 20, paddingBottom: 50 }, eyebrow: { color: colors.muted, fontSize: 11, fontWeight: "800", letterSpacing: 1.1 }, title: { marginTop: 6, marginBottom: 18, color: colors.ink, fontSize: 28, fontWeight: "900" },
-  section: { padding: 17, marginBottom: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 17, backgroundColor: colors.surface }, sectionTitle: { color: colors.ink, fontSize: 18, fontWeight: "900" },
-  label: { marginBottom: 7, color: colors.ink, fontSize: 13, fontWeight: "800" }, input: { minHeight: 45, paddingHorizontal: 12, marginBottom: 14, borderWidth: 1, borderColor: "#cdd5d0", borderRadius: 10 }, textarea: { minHeight: 84, paddingTop: 12, textAlignVertical: "top" }, picker: { marginBottom: 14, borderWidth: 1, borderColor: "#cdd5d0", borderRadius: 10, overflow: "hidden" },
-  itemsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }, addText: { color: colors.brand, fontWeight: "900" }, itemCard: { padding: 14, marginTop: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.canvas }, itemTitle: { color: colors.ink, fontWeight: "900" }, remove: { color: colors.danger, fontWeight: "800" },
-  error: { padding: 12, marginBottom: 14, color: colors.danger, borderRadius: 9, backgroundColor: "#fff0ed" }, button: { minHeight: 50, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.brand }, buttonText: { color: "white", fontWeight: "900" },
-});

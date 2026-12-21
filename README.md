@@ -40,7 +40,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Thêm và chỉnh sửa tài sản.
 - Lưu loại, trạng thái, vị trí, hãng, model, số sê-ri và mô tả.
 - Lưu ngày mua, giá mua, nơi mua, địa chỉ, số điện thoại cửa hàng, hình thức thanh toán và mã đơn hàng.
-- Đưa tài sản vào thùng rác 7 ngày, khôi phục và xóa vĩnh viễn theo quyền (trên web).
+- Đưa tài sản vào thùng rác 7 ngày trên web và mobile; khôi phục và xóa vĩnh viễn theo quyền trên web.
 - Các nhóm tài sản ban đầu gồm xe cộ, máy móc, đồ điện tử, nội thất, đồ gia dụng và loại khác.
 
 ### Giấy tờ và hình ảnh
@@ -234,17 +234,13 @@ Script chỉ thêm các mục còn thiếu và không tạo trùng danh mục đ
 
 ### 7. Cấu hình và chạy mobile
 
-Tạo `apps/mobile/.env` từ `apps/mobile/.env.example`:
-
-```env
-EXPO_PUBLIC_API_URL=http://192.168.1.10:3000
-```
-
-Khi chạy trên điện thoại thật, dùng IP LAN, tên miền HTTPS hoặc địa chỉ VPN của máy chạy web/API; không dùng `localhost`.
+Web/API phải đang chạy (bước 5). Mở terminal thứ hai:
 
 ```bash
 pnpm dev:mobile
 ```
+
+Khi chạy thử, app tự dùng IP của máy đang chạy Metro với cổng 3000 nên không cần cấu hình. Chỉ tạo `apps/mobile/.env` và đặt `EXPO_PUBLIC_API_URL` khi dùng máy chủ khác, chế độ tunnel hoặc khi đóng gói app; không dùng `localhost` cho điện thoại thật.
 
 ## Các lệnh thường dùng
 

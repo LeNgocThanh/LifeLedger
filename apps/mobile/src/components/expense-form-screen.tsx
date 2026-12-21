@@ -1,12 +1,14 @@
 import { EXPENSE_CATEGORIES, EXPENSE_STATUSES } from "@qlts/domain";
-import { Picker } from "@react-native-picker/picker";
-import { type Href, router } from "expo-router";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { apiFetch } from "../lib/api";
+import { formatCurrency, toNumberInput } from "../lib/format";
 import type { AssetSummary, CatalogItem, ExpenseTransaction } from "../lib/types";
 import { colors } from "../theme";
+import { FormScreen } from "./form-screen";
+import { Button, Field, FieldRow, Section, SelectField, TextAction, toSelectOptions } from "./ui";
 
 type FormItem = {
   key: number; id?: string; catalogItemId: string; linkedAssetId: string; name: string;
@@ -28,14 +30,14 @@ export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?:
   const [paymentMethod, setPaymentMethod] = useState(expense?.paymentMethod ?? "");
   const [orderNumber, setOrderNumber] = useState(expense?.orderNumber ?? "");
   const [status, setStatus] = useState(expense?.statusLabel ?? "Hoàn tất");
-  const [discountAmount, setDiscountAmount] = useState(expense?.discountAmount ?? "");
-  const [feeAmount, setFeeAmount] = useState(expense?.feeAmount ?? "");
-  const [actualPaidAmount, setActualPaidAmount] = useState(expense?.actualPaidAmount ?? "");
+  const [discountAmount, setDiscountAmount] = useState(toNumberInput(expense?.discountAmount));
+  const [feeAmount, setFeeAmount] = useState(toNumberInput(expense?.feeAmount));
+  const [actualPaidAmount, setActualPaidAmount] = useState(toNumberInput(expense?.actualPaidAmount));
   const [notes, setNotes] = useState(expense?.notes ?? "");
   const [items, setItems] = useState<FormItem[]>(expense?.items.map((item, index) => ({
     key: index + 1, id: item.id, catalogItemId: item.catalogItemId ?? "", linkedAssetId: item.linkedAssetId ?? "", name: item.name,
-    category: item.category ?? "Khác", quantity: item.quantity, unit: item.unit ?? "", unitPrice: item.unitPrice,
-    discountAmount: item.discountAmount, notes: item.notes ?? "",
+    category: item.category ?? "Khác", quantity: toNumberInput(item.quantity), unit: item.unit ?? "", unitPrice: toNumberInput(item.unitPrice),
+    discountAmount: toNumberInput(item.discountAmount), notes: item.notes ?? "",
   })) ?? [emptyItem(1)]);
   const [nextKey, setNextKey] = useState((expense?.items.length ?? 1) + 1);
   const [error, setError] = useState("");
@@ -79,7 +81,7 @@ export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?:
           items: items.map(({ key: _key, ...item }) => ({ ...item, quantity: Number(item.quantity), unitPrice: Number(item.unitPrice || 0), discountAmount: Number(item.discountAmount || 0) })),
         }),
       });
-      router.replace("/expenses" as Href);
+      router.dismissTo("/expenses");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Không thể lưu khoản chi.");
     } finally {
@@ -87,66 +89,74 @@ export function ExpenseFormScreen({ expense, assets, catalogItems }: { expense?:
     }
   }
 
+  const catalogOptions = [
+    { label: "Nhập tự do", value: "" },
+    ...catalogItems.map((item) => ({ label: `${item.name}${item.category ? ` · ${item.category}` : ""}`, value: item.id })),
+  ];
+
+  function getAssetOptions(linkedAssetId: string) {
+    const isMissing = linkedAssetId && !assets.some((asset) => asset.id === linkedAssetId);
+    return [
+      { label: "Không liên kết", value: "" },
+      ...(isMissing ? [{ label: "Tài sản đã liên kết (không còn trong danh sách)", value: linkedAssetId }] : []),
+      ...assets.map((asset) => ({ label: asset.name, value: asset.id })),
+    ];
+  }
+
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.page}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.eyebrow}>{expense ? "CHỈNH SỬA" : "KHOẢN CHI MỚI"}</Text>
-        <Text style={styles.title}>{expense ? expense.title : "Ghi khoản chi"}</Text>
-        <View style={styles.section}>
-          <Field label="Nội dung *" onChangeText={setTitle} value={title} />
-          <Field label="Ngày chi (YYYY-MM-DD)" onChangeText={setOccurredAt} value={occurredAt} />
-          <Text style={styles.label}>Trạng thái</Text>
-          <View style={styles.picker}><Picker onValueChange={setStatus} selectedValue={status}>{EXPENSE_STATUSES.map((value) => <Picker.Item key={value} label={value} value={value} />)}</Picker></View>
-          <Field label="Nơi mua" onChangeText={setMerchantName} value={merchantName} />
-          <Field label="Địa chỉ mua" multiline onChangeText={setMerchantAddress} value={merchantAddress} />
-          <Field keyboardType="phone-pad" label="Số điện thoại" onChangeText={setMerchantPhone} value={merchantPhone} />
-          <Field label="Hình thức thanh toán" onChangeText={setPaymentMethod} value={paymentMethod} />
-          <Field label="Mã đơn hàng" onChangeText={setOrderNumber} value={orderNumber} />
-        </View>
+    <FormScreen error={error} isSubmitting={isSubmitting} onSubmit={() => void submit()} submitLabel="Lưu khoản chi">
+      <Section title="Thông tin khoản chi">
+        <Field label="Nội dung *" onChangeText={setTitle} value={title} />
+        <Field label="Ngày chi" onChangeText={setOccurredAt} placeholder="YYYY-MM-DD" value={occurredAt} />
+        <SelectField label="Trạng thái" onChange={setStatus} options={toSelectOptions(EXPENSE_STATUSES)} value={status} />
+        <Field label="Nơi mua" onChangeText={setMerchantName} value={merchantName} />
+        <Field label="Địa chỉ mua" multiline onChangeText={setMerchantAddress} value={merchantAddress} />
+        <Field keyboardType="phone-pad" label="Số điện thoại" onChangeText={setMerchantPhone} value={merchantPhone} />
+        <Field label="Hình thức thanh toán" onChangeText={setPaymentMethod} value={paymentMethod} />
+        <Field label="Mã đơn hàng" onChangeText={setOrderNumber} value={orderNumber} />
+      </Section>
 
-        {items.map((item, index) => <View key={item.key} style={styles.section}>
-          <Text style={styles.sectionTitle}>Mặt hàng {index + 1}</Text>
-          <Text style={styles.label}>Danh mục dùng chung</Text>
-          <View style={styles.picker}><Picker onValueChange={(value) => selectCatalogItem(item.key, value)} selectedValue={item.catalogItemId}><Picker.Item label="Nhập tự do" value="" />{catalogItems.map((catalogItem) => <Picker.Item key={catalogItem.id} label={`${catalogItem.name}${catalogItem.category ? ` · ${catalogItem.category}` : ""}`} value={catalogItem.id} />)}</Picker></View>
+      {items.map((item, index) => (
+        <Section
+          action={items.length > 1 && !item.linkedAssetId ? <TextAction danger label="Xóa" onPress={() => setItems((current) => current.filter((value) => value.key !== item.key))} /> : null}
+          key={item.key}
+          title={`Mặt hàng ${index + 1}`}
+        >
+          <SelectField label="Danh mục dùng chung" onChange={(value) => selectCatalogItem(item.key, value)} options={catalogOptions} value={item.catalogItemId} />
           <Field label="Tên mặt hàng hoặc dịch vụ *" onChangeText={(value) => updateItem(item.key, { name: value })} value={item.name} />
-          <Text style={styles.label}>Nhóm chi tiêu</Text>
-          <View style={styles.picker}><Picker onValueChange={(value) => updateItem(item.key, { category: value })} selectedValue={item.category}>{EXPENSE_CATEGORIES.map((value) => <Picker.Item key={value} label={value} value={value} />)}</Picker></View>
-          <Text style={styles.label}>Liên kết tài sản</Text>
-          <View style={styles.picker}><Picker enabled={!item.id || !item.linkedAssetId} onValueChange={(value) => updateItem(item.key, { linkedAssetId: value })} selectedValue={item.linkedAssetId}><Picker.Item label="Không liên kết" value="" />{assets.map((asset) => <Picker.Item key={asset.id} label={asset.name} value={asset.id} />)}</Picker></View>
-          <View style={styles.row}><View style={styles.half}><Field keyboardType="decimal-pad" label="Số lượng" onChangeText={(value) => updateItem(item.key, { quantity: value })} value={item.quantity} /></View><View style={styles.half}><Field label="Đơn vị" onChangeText={(value) => updateItem(item.key, { unit: value })} value={item.unit} /></View></View>
-          <Field keyboardType="numeric" label="Đơn giá" onChangeText={(value) => updateItem(item.key, { unitPrice: value })} value={item.unitPrice} />
-          <Field keyboardType="numeric" label="Giảm giá mặt hàng" onChangeText={(value) => updateItem(item.key, { discountAmount: value })} value={item.discountAmount} />
+          <SelectField label="Nhóm chi tiêu" onChange={(value) => updateItem(item.key, { category: value })} options={toSelectOptions(EXPENSE_CATEGORIES)} value={item.category} />
+          <SelectField disabled={Boolean(item.id && item.linkedAssetId)} label="Liên kết tài sản" onChange={(value) => updateItem(item.key, { linkedAssetId: value })} options={getAssetOptions(item.linkedAssetId)} value={item.linkedAssetId} />
+          <FieldRow>
+            <Field keyboardType="decimal-pad" label="Số lượng" onChangeText={(value) => updateItem(item.key, { quantity: value })} value={item.quantity} />
+            <Field label="Đơn vị" onChangeText={(value) => updateItem(item.key, { unit: value })} value={item.unit} />
+          </FieldRow>
+          <FieldRow>
+            <Field keyboardType="numeric" label="Đơn giá" onChangeText={(value) => updateItem(item.key, { unitPrice: value })} value={item.unitPrice} />
+            <Field keyboardType="numeric" label="Giảm giá" onChangeText={(value) => updateItem(item.key, { discountAmount: value })} value={item.discountAmount} />
+          </FieldRow>
           <Field label="Ghi chú" onChangeText={(value) => updateItem(item.key, { notes: value })} value={item.notes} />
-          {items.length > 1 && !item.linkedAssetId ? <Pressable onPress={() => setItems((current) => current.filter((value) => value.key !== item.key))}><Text style={styles.remove}>Xóa mặt hàng</Text></Pressable> : null}
-        </View>)}
-        <Pressable onPress={addItem} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>＋ Thêm mặt hàng hoặc dịch vụ</Text></Pressable>
+        </Section>
+      ))}
+      <Button icon="add" label="Thêm mặt hàng hoặc dịch vụ" onPress={addItem} variant="secondary" />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Tổng tiền</Text>
+      <Section title="Tổng tiền">
+        <FieldRow>
           <Field keyboardType="numeric" label="Giảm giá chung" onChangeText={setDiscountAmount} value={discountAmount} />
           <Field keyboardType="numeric" label="Phụ phí" onChangeText={setFeeAmount} value={feeAmount} />
-          <Text style={styles.total}>Dự kiến: {expectedTotal.toLocaleString("vi-VN")} ₫</Text>
-          <Field keyboardType="numeric" label="Thực trả (để trống nếu bằng dự kiến)" onChangeText={setActualPaidAmount} value={actualPaidAmount} />
-          <Field label="Ghi chú chung" multiline onChangeText={setNotes} value={notes} />
+        </FieldRow>
+        <View style={styles.total}>
+          <Text style={styles.totalLabel}>Dự kiến</Text>
+          <Text style={styles.totalValue}>{formatCurrency(expectedTotal)}</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable disabled={isSubmitting} onPress={submit} style={styles.button}><Text style={styles.buttonText}>{isSubmitting ? "Đang lưu..." : "Lưu khoản chi"}</Text></Pressable>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Field keyboardType="numeric" label="Thực trả" onChangeText={setActualPaidAmount} placeholder="Để trống nếu bằng dự kiến" value={actualPaidAmount} />
+        <Field label="Ghi chú chung" multiline onChangeText={setNotes} value={notes} />
+      </Section>
+    </FormScreen>
   );
 }
 
-function Field({ label, multiline, ...props }: { label: string; multiline?: boolean } & React.ComponentProps<typeof TextInput>) {
-  return <View><Text style={styles.label}>{label}</Text><TextInput multiline={multiline} style={[styles.input, multiline && styles.textarea]} {...props} /></View>;
-}
-
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.canvas }, container: { padding: 20, paddingBottom: 50 },
-  eyebrow: { color: colors.muted, fontSize: 11, fontWeight: "800", letterSpacing: 1.1 }, title: { marginTop: 6, marginBottom: 18, color: colors.ink, fontSize: 29, fontWeight: "900" },
-  section: { padding: 18, marginBottom: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 17, backgroundColor: colors.surface }, sectionTitle: { marginBottom: 16, color: colors.ink, fontSize: 19, fontWeight: "900" },
-  label: { marginBottom: 7, color: colors.ink, fontSize: 13, fontWeight: "800" }, input: { minHeight: 46, paddingHorizontal: 12, marginBottom: 15, color: colors.ink, borderWidth: 1, borderColor: "#cdd5d0", borderRadius: 10, backgroundColor: colors.surface }, textarea: { minHeight: 88, paddingTop: 12, textAlignVertical: "top" },
-  picker: { marginBottom: 15, borderWidth: 1, borderColor: "#cdd5d0", borderRadius: 10, overflow: "hidden" }, row: { flexDirection: "row", gap: 10 }, half: { flex: 1 }, total: { marginBottom: 15, color: colors.brand, fontSize: 17, fontWeight: "900" },
-  error: { padding: 12, marginBottom: 14, color: colors.danger, borderRadius: 9, backgroundColor: "#fff0ed" }, remove: { color: colors.danger, fontWeight: "800" },
-  button: { minHeight: 50, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.brand }, buttonText: { color: "white", fontWeight: "900" },
-  secondaryButton: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, marginBottom: 14, borderWidth: 1, borderColor: "#cdd5d0", borderRadius: 12, backgroundColor: colors.surface }, secondaryButtonText: { color: colors.ink, fontWeight: "900" },
+  total: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  totalLabel: { color: colors.muted, fontSize: 14 },
+  totalValue: { color: colors.brand, fontSize: 18, fontWeight: "700" },
 });

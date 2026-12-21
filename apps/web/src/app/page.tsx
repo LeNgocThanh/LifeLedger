@@ -1,4 +1,4 @@
-import { ArrowRight, Boxes, CalendarDays, ChevronRight, Package, Plus, Receipt, Wallet, Wrench } from "lucide-react";
+import { ArrowRight, BellRing, Boxes, CalendarDays, ChevronRight, Package, Plus, Receipt, ShieldCheck, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 import { listExpensesForSpace } from "@/lib/expenses";
+import { listRemindersForSpace } from "@/lib/reminders";
 import { describeChange, getMonthKey, summarizeSpending } from "@/lib/spending-summary";
 
 function formatCurrency(value: number, currency = "VND") {
@@ -59,10 +60,12 @@ export default async function Home() {
 
   const personalSpace = context.space;
   const canWrite = context.role !== "viewer";
-  const [assets, expenses] = await Promise.all([
+  const [assets, expenses, reminders] = await Promise.all([
     listAssetsForSpace(personalSpace.id),
     listExpensesForSpace(personalSpace.id),
+    listRemindersForSpace(personalSpace.id, personalSpace.timezone),
   ]);
+  const dueSoon = reminders.items.filter((reminder) => reminder.isDueSoon);
   const totalValue = assets.reduce(
     (total, asset) => total + (asset.purchasePrice ?? 0),
     0,
@@ -148,6 +151,45 @@ export default async function Home() {
           tone={maintenanceCount > 0 ? "warning" : "default"}
         />
       </div>
+
+      {dueSoon.length > 0 ? (
+        <section className="space-y-4 pt-4">
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <BellRing aria-hidden="true" className="text-primary size-5" />
+            Sắp đến hạn
+          </h2>
+          <Card className="py-0">
+            <CardContent className="p-0">
+              <ul className="divide-y">
+                {dueSoon.map((reminder) => {
+                  const Icon = reminder.kind === "warranty" ? ShieldCheck : Wrench;
+                  const isOverdue = reminder.daysLeft < 0;
+                  return (
+                    <li key={`${reminder.kind}-${reminder.assetId}`}>
+                      <Link className="hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 p-4 outline-none transition-colors sm:gap-4" href={`/assets/${reminder.assetId}`}>
+                        <span aria-hidden="true" className={isOverdue ? "flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700" : "bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"}>
+                          <Icon className="size-5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <strong className="block truncate font-medium">{reminder.assetName}</strong>
+                          <span className="text-muted-foreground hidden truncate text-sm sm:block">{reminder.note ?? "Bảo hành"}</span>
+                          <span className={isOverdue ? "block truncate text-sm font-medium text-amber-700 sm:hidden" : "text-muted-foreground block truncate text-sm sm:hidden"}>
+                            {reminder.label} · {new Date(`${reminder.dueDate}T00:00:00`).toLocaleDateString("vi-VN")}
+                          </span>
+                        </div>
+                        <div className="hidden shrink-0 text-right sm:block">
+                          <strong className={isOverdue ? "block text-sm font-medium text-amber-700" : "block text-sm font-medium"}>{reminder.label}</strong>
+                          <span className="text-muted-foreground text-xs tabular-nums">{new Date(`${reminder.dueDate}T00:00:00`).toLocaleDateString("vi-VN")}</span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
 
       <section className="space-y-4 pt-4">
         <SectionHeading title="Lịch sử dùng tiền" href="/expenses/summary" action="Báo cáo tháng" />

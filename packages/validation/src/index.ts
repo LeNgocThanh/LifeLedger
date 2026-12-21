@@ -18,6 +18,7 @@ export const createAssetSchema = z.object({
   model: optionalTrimmedText(160),
   serialNumber: optionalTrimmedText(200),
   purchaseDate: z.iso.date().optional().or(z.literal("")),
+  warrantyExpiresAt: z.iso.date().optional().or(z.literal("")),
   purchasePrice: z.number().nonnegative().optional(),
   currency: z.string().trim().length(3).default("VND"),
   purchasePlace: optionalTrimmedText(200),

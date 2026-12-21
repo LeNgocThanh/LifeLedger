@@ -25,6 +25,7 @@ export function AssetFormScreen({ assetId, initialValues }: { assetId?: string; 
   const [serialNumber, setSerialNumber] = useState(initialValues?.serialNumber ?? "");
   const [location, setLocation] = useState(initialValues?.location ?? "");
   const [purchaseDate, setPurchaseDate] = useState(initialValues?.purchaseDate ?? "");
+  const [warrantyExpiresAt, setWarrantyExpiresAt] = useState(initialValues?.warrantyExpiresAt ?? "");
   const [purchasePrice, setPurchasePrice] = useState(toNumberInput(initialValues?.purchasePrice));
   const [purchasePlace, setPurchasePlace] = useState(initialValues?.purchasePlace ?? "");
   const [purchaseAddress, setPurchaseAddress] = useState(initialValues?.purchaseAddress ?? "");
@@ -41,13 +42,17 @@ export function AssetFormScreen({ assetId, initialValues }: { assetId?: string; 
       setError("Tên tài sản là bắt buộc.");
       return;
     }
+    if (warrantyExpiresAt.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(warrantyExpiresAt.trim())) {
+      setError("Ngày hết hạn bảo hành chưa đúng. Hãy nhập theo dạng YYYY-MM-DD.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const result = await apiFetch<{ id: string }>(assetId ? `/api/v1/assets/${assetId}` : "/api/v1/assets", {
         method: assetId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name, type, status, brand, model, serialNumber, location, purchaseDate,
+          name, type, status, brand, model, serialNumber, location, purchaseDate, warrantyExpiresAt: warrantyExpiresAt.trim(),
           purchasePrice: purchasePrice.trim() ? Number(purchasePrice) : undefined,
           currency: "VND", purchasePlace, purchaseAddress, sellerPhone, paymentMethod,
           orderNumber, description,
@@ -75,6 +80,7 @@ export function AssetFormScreen({ assetId, initialValues }: { assetId?: string; 
       </Section>
       <Section title="Thông tin mua">
         <Field label="Ngày mua" onChangeText={setPurchaseDate} placeholder="YYYY-MM-DD" value={purchaseDate} />
+        <Field label="Hết hạn bảo hành" onChangeText={setWarrantyExpiresAt} placeholder="YYYY-MM-DD, app sẽ nhắc trước" value={warrantyExpiresAt} />
         <Field keyboardType="numeric" label="Giá mua (VND)" onChangeText={setPurchasePrice} value={purchasePrice} />
         <Field label="Nơi mua" onChangeText={setPurchasePlace} value={purchasePlace} />
         <Field label="Địa chỉ mua" multiline onChangeText={setPurchaseAddress} value={purchaseAddress} />

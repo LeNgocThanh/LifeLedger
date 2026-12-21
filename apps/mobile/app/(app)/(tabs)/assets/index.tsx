@@ -2,16 +2,18 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
+import { DueSoonCard } from "../../../../src/components/due-soon-card";
 import { AssetStatusBadge, Button, EmptyNote, ErrorMessage, ScreenHeader, SearchBar } from "../../../../src/components/ui";
 import { apiFetch } from "../../../../src/lib/api";
 import { formatCurrency } from "../../../../src/lib/format";
-import type { AssetSummary } from "../../../../src/lib/types";
+import type { AssetSummary, Reminder } from "../../../../src/lib/types";
 import { useActiveSpace } from "../../../../src/lib/use-active-space";
 import { colors, listStyles } from "../../../../src/theme";
 
 export default function AssetsScreen() {
   const space = useActiveSpace();
   const [assets, setAssets] = useState<AssetSummary[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +25,13 @@ export default function AssetsScreen() {
     setError("");
     try {
       const suffix = appliedQuery ? `?q=${encodeURIComponent(appliedQuery)}` : "";
-      setAssets(await apiFetch<AssetSummary[]>(`/api/v1/assets${suffix}`));
+      const [loadedAssets, loadedReminders] = await Promise.all([
+        apiFetch<AssetSummary[]>(`/api/v1/assets${suffix}`),
+        // Mục nhắc hạn chỉ là phần phụ; lỗi thì vẫn hiện danh sách tài sản.
+        apiFetch<{ items: Reminder[] }>("/api/v1/reminders").catch(() => ({ items: [] })),
+      ]);
+      setAssets(loadedAssets);
+      setReminders(loadedReminders.items.filter((reminder) => reminder.isDueSoon));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Không thể tải tài sản.");
     } finally {
@@ -56,6 +64,7 @@ export default function AssetsScreen() {
         data={assets}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={reminders.length > 0 && !appliedQuery ? <DueSoonCard reminders={reminders} /> : undefined}
         ListEmptyComponent={isLoading
           ? <ActivityIndicator size="large" style={listStyles.loader} />
           : error ? undefined : <EmptyNote>{appliedQuery ? "Không tìm thấy tài sản phù hợp." : "Chưa có tài sản nào."}</EmptyNote>}

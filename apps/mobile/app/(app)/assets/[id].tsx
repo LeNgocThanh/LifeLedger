@@ -11,6 +11,13 @@ import { formatCurrency, formatDate } from "../../../src/lib/format";
 import type { AssetDetail, AssetEvent } from "../../../src/lib/types";
 import { colors, spacing } from "../../../src/theme";
 
+function describeWarranty(date: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const now = new Date();
+  const daysLeft = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000);
+  return `${formatDate(`${date}T00:00:00`)} · ${daysLeft < 0 ? "đã hết bảo hành" : `còn ${daysLeft} ngày`}`;
+}
+
 function DetailRow({ label, value }: { label: string; value: string | null }) {
   return (
     <View style={styles.detailRow}>
@@ -118,6 +125,7 @@ export default function AssetDetailScreen() {
         <DetailRow label="Số sê-ri" value={asset.serialNumber} />
         <DetailRow label="Vị trí" value={asset.location} />
         <DetailRow label="Ngày mua" value={asset.purchaseDate ? formatDate(asset.purchaseDate) : null} />
+        <DetailRow label="Bảo hành đến" value={asset.warrantyExpiresAt ? describeWarranty(asset.warrantyExpiresAt) : null} />
         <DetailRow label="Giá mua" value={asset.purchasePrice ? formatCurrency(asset.purchasePrice, asset.currency) : null} />
         {asset.description ? <Text style={styles.description}>{asset.description}</Text> : null}
       </Section>

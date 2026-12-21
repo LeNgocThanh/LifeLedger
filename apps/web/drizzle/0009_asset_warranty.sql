@@ -1,0 +1,1 @@
+ALTER TABLE "assets" ADD COLUMN "warranty_expires_at" date;

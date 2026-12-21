@@ -1,11 +1,35 @@
-import { Redirect, Stack } from "expo-router";
+import { useLastNotificationResponse } from "expo-notifications";
+import { Redirect, router, Stack } from "expo-router";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 
 import { LoadingScreen } from "../../src/components/ui";
 import { authClient } from "../../src/lib/auth-client";
+import { getNotificationAssetId, syncReminderNotifications } from "../../src/lib/reminder-notifications";
 import { colors } from "../../src/theme";
 
 export default function AppLayout() {
   const { data: session, isPending } = authClient.useSession();
+  const userId = session?.user.id;
+  const lastResponse = useLastNotificationResponse();
+  const handledResponse = useRef<string | null>(null);
+
+  // Hẹn lại thông báo nhắc hạn mỗi lần mở app, vì hạn có thể đổi ở web hoặc máy khác.
+  useEffect(() => {
+    if (!userId) return;
+    const sync = () => void syncReminderNotifications().catch(() => undefined);
+    sync();
+    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") sync(); });
+    return () => subscription.remove();
+  }, [userId]);
+
+  useEffect(() => {
+    const assetId = userId ? getNotificationAssetId(lastResponse) : null;
+    const responseId = lastResponse?.notification.request.identifier ?? null;
+    if (!assetId || handledResponse.current === responseId) return;
+    handledResponse.current = responseId;
+    router.push(`/assets/${assetId}`);
+  }, [lastResponse, userId]);
 
   if (isPending && !session) return <LoadingScreen />;
   if (!session) return <Redirect href="/login" />;

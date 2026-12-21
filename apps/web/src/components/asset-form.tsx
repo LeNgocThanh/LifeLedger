@@ -12,6 +12,7 @@ type AssetFormValues = {
   model: string;
   serialNumber: string;
   purchaseDate: string;
+  warrantyExpiresAt?: string;
   purchasePrice?: number;
   purchasePlace: string;
   purchaseAddress: string;
@@ -70,6 +71,7 @@ export function AssetForm({ assetId, expenseItemId, sourceExpenseHref, isPurchas
       model: String(form.get("model") ?? ""),
       serialNumber: String(form.get("serialNumber") ?? ""),
       purchaseDate: String(form.get("purchaseDate") ?? ""),
+      warrantyExpiresAt: String(form.get("warrantyExpiresAt") ?? ""),
       purchasePrice: price ? Number(price) : undefined,
       currency: "VND",
       purchasePlace: String(form.get("purchasePlace") ?? ""),
@@ -157,6 +159,11 @@ export function AssetForm({ assetId, expenseItemId, sourceExpenseHref, isPurchas
             Ngày mua
             <input defaultValue={initialValues.purchaseDate} name="purchaseDate" onChange={(event) => setPurchaseDate(event.target.value)} readOnly={isPurchaseLocked} type="date" />
             {purchaseDate > today ? <small className="field-warning">Ngày mua đang ở tương lai.</small> : null}
+          </label>
+          <label>
+            Hết hạn bảo hành
+            <input defaultValue={initialValues.warrantyExpiresAt} name="warrantyExpiresAt" type="date" />
+            <small className="text-muted-foreground">App sẽ nhắc trước 30 ngày và 7 ngày.</small>
           </label>
           <label>
             Giá mua (VND)

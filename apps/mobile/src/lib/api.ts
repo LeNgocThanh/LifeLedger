@@ -2,9 +2,10 @@ import { authClient } from "./auth-client";
 import { getActiveSpaceId } from "./active-space";
 import { API_URL } from "./config";
 
-export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** `spaceId` đọc dữ liệu của một không gian khác với không gian đang mở. */
+export async function apiFetch<T>(path: string, options: RequestInit = {}, spaceId?: string): Promise<T> {
   const cookie = await authClient.getCookie();
-  const activeSpaceId = await getActiveSpaceId();
+  const activeSpaceId = spaceId ?? await getActiveSpaceId();
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {

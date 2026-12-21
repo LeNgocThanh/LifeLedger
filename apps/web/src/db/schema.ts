@@ -224,6 +224,7 @@ export const assets = pgTable(
     model: varchar("model", { length: 160 }),
     serialNumber: varchar("serial_number", { length: 200 }),
     purchaseDate: date("purchase_date"),
+    warrantyExpiresAt: date("warranty_expires_at"),
     purchasePrice: numeric("purchase_price", { precision: 18, scale: 2 }),
     currency: varchar("currency", { length: 3 }).default("VND").notNull(),
     purchasePlace: varchar("purchase_place", { length: 200 }),

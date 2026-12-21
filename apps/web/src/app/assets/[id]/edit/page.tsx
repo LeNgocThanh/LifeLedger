@@ -57,6 +57,7 @@ export default async function EditAssetPage({
           model: asset.model ?? "",
           serialNumber: asset.serialNumber ?? "",
           purchaseDate: asset.purchaseDate ?? "",
+          warrantyExpiresAt: asset.warrantyExpiresAt ?? "",
           purchasePrice: asset.purchasePrice ? Number(asset.purchasePrice) : undefined,
           purchasePlace: asset.purchasePlace ?? "",
           purchaseAddress: asset.purchaseAddress ?? "",

@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAssetForSpace, getAssetPurchaseSource, listAssetDocuments, listAssetEvents } from "@/lib/assets";
 import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getCurrentContext } from "@/lib/current-context";
+import { daysBetween } from "@/lib/reminder-policy";
+import { toDateInputValue } from "@/lib/space-time";
 
 function Field({ label, value }: { label: string; value?: ReactNode }) {
   const isEmpty = value === null || value === undefined || value === "";
@@ -23,6 +25,13 @@ function Field({ label, value }: { label: string; value?: ReactNode }) {
       </dd>
     </div>
   );
+}
+
+function WarrantyValue({ date, today }: { date: string; today: string }) {
+  const daysLeft = daysBetween(today, date);
+  const formatted = new Date(`${date}T00:00:00`).toLocaleDateString("vi-VN");
+  if (daysLeft < 0) return <>{formatted} <span className="text-muted-foreground">· đã hết bảo hành</span></>;
+  return <>{formatted} <span className={daysLeft <= 30 ? "text-amber-700" : "text-muted-foreground"}>· còn {daysLeft} ngày</span></>;
 }
 
 function EmptyNote({ children }: { children: ReactNode }) {
@@ -116,6 +125,7 @@ export default async function AssetDetailPage({
                 label="Ngày mua"
                 value={item.purchaseDate ? new Date(item.purchaseDate).toLocaleDateString("vi-VN") : null}
               />
+              <Field label="Bảo hành đến" value={item.warrantyExpiresAt ? <WarrantyValue date={item.warrantyExpiresAt} today={toDateInputValue(new Date(), context.space.timezone)} /> : null} />
               <Field
                 label={purchaseSource ? "Giá mua được phân bổ" : "Giá mua"}
                 value={

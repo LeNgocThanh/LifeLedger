@@ -136,6 +136,7 @@ export async function PATCH(
       sellerPhone: purchaseSource ? existingAsset.sellerPhone : input.sellerPhone ?? null,
       paymentMethod: purchaseSource ? existingAsset.paymentMethod : input.paymentMethod ?? null,
       orderNumber: purchaseSource ? existingAsset.orderNumber : input.orderNumber ?? null,
+      warrantyExpiresAt: input.warrantyExpiresAt || null,
       location: input.location ?? null,
       description: input.description ?? null,
       updatedAt: new Date(),

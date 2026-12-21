@@ -97,6 +97,7 @@ export async function POST(request: Request) {
         sellerPhone: sourceExpenseItem ? sourceExpenseItem.transaction.merchantPhone : input.sellerPhone,
         paymentMethod: sourceExpenseItem ? sourceExpenseItem.transaction.paymentMethod : input.paymentMethod,
         orderNumber: sourceExpenseItem ? sourceExpenseItem.transaction.orderNumber : input.orderNumber,
+        warrantyExpiresAt: input.warrantyExpiresAt || undefined,
         location: input.location,
         description: input.description,
       })

@@ -47,6 +47,7 @@ export type AssetDetail = {
   model: string | null;
   serialNumber: string | null;
   purchaseDate: string | null;
+  warrantyExpiresAt: string | null;
   purchasePrice: string | null;
   currency: string;
   purchasePlace: string | null;
@@ -107,6 +108,18 @@ export type ExpenseTransaction = {
   actualPaidAmount: string;
   notes: string | null;
   items: ExpenseItem[];
+};
+
+/** Một hạn bảo hành hoặc bảo dưỡng, từ `GET /api/v1/reminders`. */
+export type Reminder = {
+  assetId: string;
+  assetName: string;
+  kind: "warranty" | "maintenance";
+  dueDate: string;
+  daysLeft: number;
+  note?: string;
+  label: string;
+  isDueSoon: boolean;
 };
 
 export type SpendingGroup = { key: string; amount: number; count: number };

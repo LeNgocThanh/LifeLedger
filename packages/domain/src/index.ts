@@ -138,6 +138,9 @@ export type QuickExpenseDraft = {
   merchantName?: string;
   paymentMethod?: string;
   paidByUserId?: string;
+  merchantAddress?: string;
+  orderNumber?: string;
+  notes?: string;
 };
 
 /** Khoản chi nhanh là một khoản chi bình thường có đúng một mục, nên báo cáo và form chi tiết dùng lại được. */
@@ -148,13 +151,15 @@ export function buildQuickExpenseInput(draft: QuickExpenseDraft) {
     occurredAt: draft.occurredAt,
     paidByUserId: draft.paidByUserId ?? "",
     merchantName: draft.merchantName?.trim() ?? "",
+    merchantAddress: draft.merchantAddress?.trim() ?? "",
+    orderNumber: draft.orderNumber?.trim() ?? "",
     paymentMethod: draft.paymentMethod ?? "",
     status: "Hoàn tất" as const,
     currency: "VND",
     discountAmount: 0,
     feeAmount: 0,
     actualPaidAmount: draft.amount,
-    notes: "",
+    notes: draft.notes?.trim() ?? "",
     items: [{
       catalogItemId: "",
       linkedAssetId: "",
@@ -248,4 +253,50 @@ export function listExportPeriods(currentMonth: string, extra?: string) {
     periods.unshift({ value: extra, label: extraMonth ? `Tháng ${Number(extraMonth)}/${extraYear}` : `Năm ${extraYear}` });
   }
   return periods;
+}
+
+/** Kết quả AI đọc hóa đơn, đã được máy chủ kiểm tra và làm sạch. */
+export type ReceiptScanItem = { name: string; quantity: number; unitPrice: number; lineTotal: number; category: string };
+export type ReceiptScan = {
+  readable: boolean;
+  title: string;
+  merchantName: string;
+  merchantAddress: string;
+  /** YYYY-MM-DD hoặc chuỗi rỗng */
+  date: string;
+  /** HH:MM hoặc chuỗi rỗng */
+  time: string;
+  total: number;
+  discountAmount: number;
+  paymentMethod: string;
+  category: string;
+  orderNumber: string;
+  items: ReceiptScanItem[];
+  note: string;
+};
+
+export type ReceiptScanStatus = { enabled: boolean; dailyLimit: number; remainingToday: number };
+
+/**
+ * Chuyển các dòng hàng trên hóa đơn thành mục của form chi tiết.
+ * Chênh lệch giữa tổng dòng hàng và số thực trả (giảm giá, phí, làm tròn) được ghi vào giảm giá chung hoặc phụ phí
+ * để tổng dự kiến khớp số thực trả.
+ */
+export function buildReceiptDetailedDraft(scan: ReceiptScan) {
+  const items = scan.items.length
+    ? scan.items.map((item) => ({ name: item.name, category: item.category, quantity: item.quantity, unitPrice: item.unitPrice, discountAmount: 0 }))
+    : [{ name: scan.title || "Khoản chi", category: scan.category, quantity: 1, unitPrice: scan.total, discountAmount: 0 }];
+  const itemsTotal = items.reduce((sum, item) => sum + Math.round(item.quantity * item.unitPrice), 0);
+  const difference = itemsTotal - scan.total;
+  return {
+    items,
+    discountAmount: difference > 0 ? difference : 0,
+    feeAmount: difference < 0 ? -difference : 0,
+    actualPaidAmount: scan.total,
+  };
+}
+
+/** Ghép ngày và giờ trên hóa đơn thành giá trị cho ô datetime-local. Thiếu giờ thì lấy 12:00 để không lệch ngày. */
+export function receiptOccurredAt(scan: Pick<ReceiptScan, "date" | "time">) {
+  return scan.date ? `${scan.date}T${scan.time || "12:00"}` : "";
 }

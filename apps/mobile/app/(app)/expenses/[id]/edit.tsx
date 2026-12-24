@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { ExpenseFormScreen } from "../../../../src/components/expense-form-screen";
+import { ExpenseImages } from "../../../../src/components/expense-images";
 import { LoadingScreen } from "../../../../src/components/ui";
 import { apiFetch } from "../../../../src/lib/api";
 import { loadActiveSpaceMembers } from "../../../../src/lib/space-members";
@@ -23,5 +24,5 @@ export default function EditExpenseScreen() {
   }, [id]);
 
   if (error || !expense || !assets || !catalogItems) return <LoadingScreen error={error} />;
-  return <ExpenseFormScreen assets={assets} catalogItems={catalogItems} expense={expense} members={members} />;
+  return <ExpenseFormScreen assets={assets} catalogItems={catalogItems} expense={expense} footer={<ExpenseImages expenseId={expense.id} />} members={members} />;
 }

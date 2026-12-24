@@ -7,6 +7,7 @@ import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, lt, or } from
 import { getDatabase } from "@/db/client";
 import { assets, expenseItems, expenseTransactions } from "@/db/schema";
 import { calculateExpense } from "@/lib/expense-calculation";
+import { destroyExpenseFiles } from "@/lib/expense-documents";
 import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
 import { toDateInputValue } from "@/lib/space-time";
 export { calculateExpense } from "@/lib/expense-calculation";
@@ -25,11 +26,13 @@ export const expenseStatusLabelByDatabase = Object.fromEntries(
 ) as Record<(typeof expenseStatusByLabel)[ExpenseStatus], ExpenseStatus>;
 
 export async function listExpensesForSpace(spaceId: string, options: { query?: string; trash?: boolean; limit?: number } = {}) {
-  await getDatabase().delete(expenseTransactions).where(and(
+  const expired = await getDatabase().select({ id: expenseTransactions.id }).from(expenseTransactions).where(and(
     eq(expenseTransactions.spaceId, spaceId),
     isNotNull(expenseTransactions.purgeAfter),
     lt(expenseTransactions.purgeAfter, new Date()),
   ));
+  const purgeable = await destroyExpenseFiles(expired.map((row) => row.id));
+  if (purgeable.length) await getDatabase().delete(expenseTransactions).where(inArray(expenseTransactions.id, purgeable));
   const query = options.query?.trim();
   const matchingItems = query
     ? getDatabase().select({ id: expenseItems.id }).from(expenseItems).where(

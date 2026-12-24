@@ -20,6 +20,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Ngân sách tháng trên web và mobile: đặt mức chung hoặc theo nhóm chi, cảnh báo khi dùng từ 80% và khi vượt.
 - Khoản chi định kỳ trên web và mobile: nhắc khi đến kỳ, xác nhận số tiền thực trả bằng một nút hoặc bỏ qua kỳ; có ngày kết thúc cho trả góp.
 - Ghi chi nhanh trên web và mobile: chỉ cần số tiền, nội dung và nhóm chi; gợi ý các khoản hay ghi; chọn người chi trong không gian gia đình.
+- Chụp hóa đơn hoặc ảnh chuyển khoản để AI tự điền số tiền, nơi mua, ngày giờ, nhóm chi và các dòng hàng; người dùng luôn xem lại trước khi lưu. Ảnh được đính kèm vào khoản chi.
 - Kết nối khoản chi với tài sản để tránh nhập dữ liệu và tính giá trị hai lần.
 - Hỗ trợ tìm kiếm sâu theo tài sản, lịch sử, linh kiện, vật tư và khoản chi.
 - Dữ liệu riêng tư theo mặc định.
@@ -74,6 +75,14 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Danh mục được sử dụng trong lịch sử bảo trì và từng mặt hàng của khoản chi.
 - Có script seed danh mục phổ biến và có thể chạy lặp lại an toàn.
 
+### Cấu hình AI
+
+- Administrator khai báo kết nối AI tại `/admin/ai`: Claude (Anthropic), OpenAI, Gemini, Ollama (máy riêng) hoặc dịch vụ tương thích OpenAI (OpenRouter, LM Studio…).
+- Mỗi kết nối có tên, model (tải danh sách từ nhà cung cấp), khóa API mã hóa AES-256-GCM, bật/tắt và nút **Kiểm tra** gửi một ảnh mẫu để xác nhận model đọc được ảnh.
+- Địa chỉ tự nhập được gắn nhãn **Nội bộ** hoặc **Public**; địa chỉ quản trị của máy chủ đám mây (như `169.254.169.254`) bị chặn.
+- Tại `/admin/ai/tasks`, tác vụ **Đọc hóa đơn** chọn kết nối chính, kết nối dự phòng, số lượt mỗi người mỗi ngày và ghi chú thêm cho AI; có tổng hợp 7 ngày và nhật ký từng lượt.
+- AI chỉ nhận ảnh, danh sách nhóm chi và ghi chú của Administrator; không nhận email, tên hay dữ liệu khác của người dùng. Khóa API không bao giờ gửi xuống trình duyệt hay điện thoại.
+
 ### Lịch sử dùng tiền
 
 - Ghi nhận tiền đã chi; chưa phải sổ thu–chi đầy đủ.
@@ -87,6 +96,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Khoản chi là nguồn dữ liệu tài chính gốc, tránh cộng trùng giá mua tài sản và số tiền đã chi.
 - Hỗ trợ trạng thái hoàn tất, hoàn tiền một phần, đã hoàn tiền và đã hủy.
 - Có thùng rác 7 ngày, khôi phục và xóa vĩnh viễn theo quyền.
+- Đính kèm ảnh hóa đơn hoặc ảnh chuyển khoản vào khoản chi (lưu riêng tư trên Cloudinary); xem, thêm và xóa ảnh khi sửa khoản chi.
 
 ### Trang tổng quan web
 
@@ -105,6 +115,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Chọn và tải ảnh hoặc PDF thông qua API server.
 - Danh sách, tìm kiếm, tạo và sửa khoản chi.
 - Khoản chi mobile hỗ trợ nhiều mặt hàng, danh mục dùng chung và liên kết tài sản.
+- Chụp hoặc chọn ảnh hóa đơn ngay trong màn ghi chi nhanh; ảnh được thu nhỏ trên máy trước khi gửi.
 - Mobile gửi không gian hiện hành tới API; máy chủ vẫn kiểm tra tư cách thành viên và quyền tại không gian quản lý gốc.
 
 ## Phạm vi chưa triển khai hoàn chỉnh
@@ -198,7 +209,10 @@ CLOUDINARY_CLOUD_NAME=ten-cloud
 CLOUDINARY_API_KEY=api-key
 CLOUDINARY_API_SECRET=api-secret
 ADMIN_EMAILS=admin@example.com
+AI_ENCRYPTION_KEY=chuoi-ngau-nhien-toi-thieu-32-ky-tu
 ```
+
+`AI_ENCRYPTION_KEY` dùng để mã hóa khóa API của các kết nối AI. Tạo bằng `openssl rand -base64 48`. Nếu đổi hoặc mất biến này, các khóa đã lưu sẽ hiện "không giải mã được" và phải nhập lại ở `/admin/ai`. Không có biến này thì vẫn dùng được Ollama không khóa, nhưng không lưu được khóa API.
 
 Không commit `.env`, `.env.local` hoặc khóa bí mật lên Git.
 

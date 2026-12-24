@@ -7,9 +7,15 @@ import {
   formatMoneyInput,
   parseMoneyInput,
   QUICK_PAYMENT_METHODS,
+  type ReceiptScan,
+  type ReceiptScanStatus,
 } from "@qlts/domain";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+
+import { attachExpenseImage } from "@/lib/receipt-image";
+
+import { type ReceiptCapture, ReceiptScanButton } from "./receipt-scan-button";
 
 export type SpaceMemberOption = { userId: string; displayName: string };
 
@@ -21,6 +27,14 @@ export type QuickExpenseValues = {
   merchantName: string;
   paymentMethod: string;
   paidByUserId: string;
+  merchantAddress: string;
+  orderNumber: string;
+  /** Kết quả AI đọc hóa đơn, nếu có. */
+  receipt: ReceiptScan | null;
+  /** Tách theo từng dòng hàng trên hóa đơn khi mở form chi tiết. */
+  splitLines: boolean;
+  /** Ảnh hóa đơn sẽ đính kèm sau khi lưu. */
+  receiptImage: Blob | null;
 };
 
 const moneyFormatter = new Intl.NumberFormat("vi-VN");
@@ -30,17 +44,22 @@ function toLocalDateTime(date: Date) {
   return `${day}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** Hôm nay ghi đúng giờ hiện tại; ngày khác ghi 12 giờ trưa để không lệch sang ngày bên cạnh. */
-export function toOccurredAt(date: string, today: string) {
+/**
+ * Giờ trên hóa đơn được ưu tiên. Nếu không có: hôm nay ghi đúng giờ hiện tại,
+ * ngày khác ghi 12 giờ trưa để không lệch sang ngày bên cạnh.
+ */
+export function toOccurredAt(date: string, today: string, time = "") {
+  if (time) return `${date}T${time}`;
   return date === today ? toLocalDateTime(new Date()) : `${date}T12:00`;
 }
 
-export function QuickExpenseForm({ today, yesterday, suggestions, members, currentUserId, onOpenDetails }: {
+export function QuickExpenseForm({ today, yesterday, suggestions, members, currentUserId, receiptStatus, onOpenDetails }: {
   today: string;
   yesterday: string;
   suggestions: ExpenseSuggestion[];
   members: SpaceMemberOption[];
   currentUserId: string;
+  receiptStatus: ReceiptScanStatus | null;
   onOpenDetails: (values: QuickExpenseValues) => void;
 }) {
   const router = useRouter();
@@ -48,6 +67,11 @@ export function QuickExpenseForm({ today, yesterday, suggestions, members, curre
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [date, setDate] = useState(today);
+  const [time, setTime] = useState("");
+  const [merchantAddress, setMerchantAddress] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [capture, setCapture] = useState<ReceiptCapture | null>(null);
+  const [keepImage, setKeepImage] = useState(true);
   const [merchantName, setMerchantName] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paidByUserId, setPaidByUserId] = useState(currentUserId);
@@ -56,7 +80,30 @@ export function QuickExpenseForm({ today, yesterday, suggestions, members, curre
 
   function currentValues(): QuickExpenseValues {
     const amount = parseMoneyInput(amountText);
-    return { title, amount: Number.isNaN(amount) ? 0 : amount, category: category || "Khác", occurredAt: toOccurredAt(date, today), merchantName, paymentMethod, paidByUserId };
+    return {
+      title, amount: Number.isNaN(amount) ? 0 : amount, category: category || "Khác", occurredAt: toOccurredAt(date, today, time),
+      merchantName, paymentMethod, paidByUserId, merchantAddress, orderNumber,
+      receipt: capture?.scan ?? null, splitLines: false, receiptImage: keepImage ? capture?.image ?? null : null,
+    };
+  }
+
+  function chooseDate(value: string) {
+    setDate(value);
+    setTime("");
+  }
+
+  function applyReceipt(next: ReceiptCapture) {
+    setCapture(next);
+    const scan = next.scan;
+    if (!scan?.readable) return;
+    setAmountText(formatMoneyInput(String(scan.total)));
+    if (scan.title) setTitle(scan.title);
+    setCategory(scan.category);
+    if (scan.date) { setDate(scan.date); setTime(scan.time); }
+    setMerchantName(scan.merchantName);
+    setMerchantAddress(scan.merchantAddress);
+    setOrderNumber(scan.orderNumber);
+    if (scan.paymentMethod) setPaymentMethod(scan.paymentMethod);
   }
 
   function applySuggestion(suggestion: ExpenseSuggestion) {
@@ -81,12 +128,16 @@ export function QuickExpenseForm({ today, yesterday, suggestions, members, curre
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(buildQuickExpenseInput({
-          title, amount, category, merchantName, paymentMethod, paidByUserId,
-          occurredAt: new Date(toOccurredAt(date, today)).toISOString(),
+          title, amount, category, merchantName, paymentMethod, paidByUserId, merchantAddress, orderNumber,
+          occurredAt: new Date(toOccurredAt(date, today, time)).toISOString(),
         })),
       });
       const result = await response.json();
       if (!response.ok) { setError(result.message ?? "Không thể lưu khoản chi."); return; }
+      if (keepImage && capture?.image) {
+        const uploadError = await attachExpenseImage(result.data.id, capture.image, capture.scan?.paymentMethod === "Chuyển khoản" && !capture.scan.items.length ? "Ảnh chuyển khoản" : "Hóa đơn");
+        if (uploadError) window.alert(`Đã lưu khoản chi nhưng chưa lưu được ảnh: ${uploadError} Bạn có thể thêm lại ảnh trong trang sửa khoản chi.`);
+      }
       router.push("/expenses");
       router.refresh();
     } catch { setError("Không thể kết nối tới hệ thống. Nội dung đã nhập vẫn được giữ lại."); }
@@ -96,6 +147,13 @@ export function QuickExpenseForm({ today, yesterday, suggestions, members, curre
   return (
     <form className="asset-form" onSubmit={handleSubmit}>
       <section className="form-section quick-expense">
+        <ReceiptScanButton keepImage={keepImage} onCaptured={applyReceipt} onCleared={() => setCapture(null)} onKeepImageChange={setKeepImage} status={receiptStatus} />
+        {capture?.scan?.readable && capture.scan.items.length > 1 ? (
+          <p className="field-warning receipt-split-note">
+            Hóa đơn có {capture.scan.items.length} dòng hàng, đang ghi gộp thành một khoản.{" "}
+            <button className="text-button" onClick={() => onOpenDetails({ ...currentValues(), splitLines: true })} type="button">Tách theo từng dòng</button>
+          </p>
+        ) : null}
         {suggestions.length > 0 ? (
           <div className="quick-field">
             <span className="quick-label">Hay ghi</span>
@@ -131,9 +189,10 @@ export function QuickExpenseForm({ today, yesterday, suggestions, members, curre
         <div className="quick-field">
           <span className="quick-label">Ngày chi</span>
           <div className="choice-chips">
-            <button aria-pressed={date === today} className="choice-chip" onClick={() => setDate(today)} type="button">Hôm nay</button>
-            <button aria-pressed={date === yesterday} className="choice-chip" onClick={() => setDate(yesterday)} type="button">Hôm qua</button>
-            <input aria-label="Chọn ngày khác" className="quick-date" max={today} onChange={(event) => setDate(event.target.value)} type="date" value={date} />
+            <button aria-pressed={date === today} className="choice-chip" onClick={() => chooseDate(today)} type="button">Hôm nay</button>
+            <button aria-pressed={date === yesterday} className="choice-chip" onClick={() => chooseDate(yesterday)} type="button">Hôm qua</button>
+            <input aria-label="Chọn ngày khác" className="quick-date" max={today} onChange={(event) => chooseDate(event.target.value)} type="date" value={date} />
+            {time ? <small className="text-muted-foreground">lúc {time} theo hóa đơn</small> : null}
           </div>
         </div>
 

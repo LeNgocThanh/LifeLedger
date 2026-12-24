@@ -14,3 +14,10 @@ export function toDateTimeInputValue(date: Date, timeZone: string) {
 export function toDateInputValue(date: Date, timeZone: string) {
   return toDateTimeInputValue(date, timeZone).slice(0, 10);
 }
+
+/** Thời điểm 0 giờ của ngày `day` (YYYY-MM-DD) tại múi giờ của không gian. */
+export function startOfDayInZone(day: string, timeZone: string) {
+  const guess = new Date(`${day}T00:00:00Z`);
+  const shownAsLocal = Date.parse(`${toDateTimeInputValue(guess, timeZone)}:00Z`);
+  return new Date(guess.getTime() - (shownAsLocal - guess.getTime()));
+}

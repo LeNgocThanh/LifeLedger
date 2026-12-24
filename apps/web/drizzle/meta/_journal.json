@@ -92,6 +92,13 @@
       "when": 1798120635063,
       "tag": "0012_spending_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798123960289,
+      "tag": "0013_ai_receipt_scan",
+      "breakpoints": true
     }
   ]
 }

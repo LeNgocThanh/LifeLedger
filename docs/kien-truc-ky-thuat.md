@@ -185,6 +185,19 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 - API chi tiết tài sản trả `purchaseSource`; web khóa các trường mua và cung cấp liên kết ngược tới khoản chi nguồn.
 - Khi khoản chi bị xóa vĩnh viễn, khóa ngoại `set null` không được dùng vì dòng hàng bị xóa theo giao dịch; tài sản vẫn giữ snapshot tài chính cuối cùng và trở thành dữ liệu độc lập.
 - Báo cáo chi tiêu chỉ tổng hợp `expense_transactions.actual_paid_amount`; tổng giá mua tài sản là chỉ số riêng, không cộng hai nguồn thành một tổng.
+- Ảnh đính kèm khoản chi nằm ở `expense_documents` (Cloudinary, chế độ `authenticated`). `GET/POST /api/v1/expenses/:id/documents` liệt kê kèm đường dẫn ký hết hạn sau 10 phút và tải lên (JPEG, PNG, WebP, PDF; tối đa 10 MB, 10 tệp); `DELETE /api/v1/expenses/:id/documents/:documentId` xóa. Khi khoản chi bị xóa vĩnh viễn hoặc hết hạn thùng rác, tệp trên Cloudinary được xóa trước; nếu Cloudinary lỗi, khoản chi được giữ lại để thử lại lần sau.
+
+## Đọc hóa đơn bằng AI
+
+- Bảng `ai_connections` lưu kết nối do Administrator khai báo; `encrypted_api_key` mã hóa AES-256-GCM bằng khóa dẫn xuất từ `AI_ENCRYPTION_KEY` (`apps/web/src/lib/ai/crypto.ts`). API chỉ trả `key.saved`, `key.readable`, `key.updatedAt`.
+- Bảng `ai_tasks` (khóa `receipt_scan`) chọn kết nối chính, kết nối dự phòng, giới hạn lượt mỗi người mỗi ngày và ghi chú thêm. Bảng `ai_usage_logs` ghi từng lần gọi: kết nối, model, thành công hay lỗi, thời gian, token. Không lưu ảnh hay nội dung hóa đơn.
+- API quản trị (chỉ Administrator): `GET/POST /api/v1/admin/ai/connections`, `PUT/DELETE /api/v1/admin/ai/connections/:id`, `POST /api/v1/admin/ai/connections/:id/check`, `POST /api/v1/admin/ai/inspect` (kiểm tra địa chỉ, tải danh sách model trước khi lưu), `GET/PUT /api/v1/admin/ai/tasks/receipt_scan`.
+- API người dùng: `GET /api/v1/ai/receipt-scan` trả `{ enabled, dailyLimit, remainingToday }`; `POST /api/v1/ai/receipt-scan` nhận ảnh (`image`, tối đa 3,5 MB, nhận dạng theo nội dung tệp) và trả kết quả đã làm sạch cùng `connectionName`, `remainingToday`. Viewer không được quét.
+- Luồng: thử kết nối chính, lỗi thì sang dự phòng. Chỉ lượt thành công mới tính vào giới hạn ngày (theo múi giờ không gian). Kết quả chỉ điền sẵn form; người dùng luôn bấm Lưu.
+- Mỗi nhà cung cấp một hàm trong `apps/web/src/lib/ai/clients.ts`: Claude qua `@anthropic-ai/sdk` (structured outputs `json_schema`; model Claude Fable 5.1/5.2, Opus 5/5.5, Sonnet 5.5 bật `fallbacks: "default"` khi bị từ chối vì chính sách an toàn), OpenAI và loại tương thích qua `chat/completions` với `response_format: json_schema` (loại tương thích tự thử lại không dùng schema nếu dịch vụ không hỗ trợ), Gemini qua `generateContent` với `responseMimeType: application/json`, Ollama qua `/api/chat` với `format` là JSON schema.
+- Lời dặn, khuôn JSON và bước làm sạch ở `apps/web/src/lib/ai/receipt-policy.ts`, có kiểm thử: số tiền làm tròn đồng, ngày phải có thật và không ở tương lai, giờ dạng HH:MM, nhóm chi phải thuộc `EXPENSE_CATEGORIES`, tối đa 40 dòng hàng; thiếu tổng thì lấy tổng dòng hàng; `readable` chỉ đúng khi có số tiền.
+- Địa chỉ tự nhập (Ollama, loại tương thích) được phân giải DNS trước mỗi lần gọi (`network-policy.ts`): địa chỉ nội bộ được phép và gắn nhãn Nội bộ; link-local, địa chỉ metadata đám mây và địa chỉ đặc biệt bị chặn; không đi theo chuyển hướng.
+- Web thu nhỏ ảnh bằng canvas, mobile bằng `expo-image-manipulator`, về cạnh dài 1600 px dạng JPEG trước khi gửi. Khi tách theo dòng hàng, chênh lệch giữa tổng dòng và số thực trả được ghi vào giảm giá chung hoặc phụ phí (`buildReceiptDetailedDraft` trong `@qlts/domain`).
 
 ## Khung điều hướng web
 

@@ -4,6 +4,8 @@ import { EXPENSE_CATEGORIES, EXPENSE_STATUSES } from "@qlts/domain";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useState } from "react";
 
+import { attachExpenseImage } from "@/lib/receipt-image";
+
 import type { SpaceMemberOption } from "./quick-expense-form";
 
 type Item = { id?: string; catalogItemId: string; name: string; category: string; quantity: number; unit: string; unitPrice: number; discountAmount: number; linkedAssetId: string; notes: string };
@@ -16,7 +18,7 @@ type Values = {
 
 const emptyItem: Item = { catalogItemId: "", name: "", category: "Khác", quantity: 1, unit: "", unitPrice: 0, discountAmount: 0, linkedAssetId: "", notes: "" };
 
-export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogItems, members = [], defaultOccurredAt, initialValues }: { expenseId?: string; assets: Array<{ id: string; name: string }>; trashedAssetIds?: string[]; catalogItems: CatalogItem[]; members?: SpaceMemberOption[]; defaultOccurredAt?: string; initialValues?: Values }) {
+export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogItems, members = [], defaultOccurredAt, initialValues, attachment = null }: { expenseId?: string; assets: Array<{ id: string; name: string }>; trashedAssetIds?: string[]; catalogItems: CatalogItem[]; members?: SpaceMemberOption[]; defaultOccurredAt?: string; initialValues?: Values; attachment?: Blob | null }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>(initialValues?.items ?? [{ ...emptyItem }]);
   const [discountAmount, setDiscountAmount] = useState(initialValues?.discountAmount ?? 0);
@@ -64,6 +66,10 @@ export function ExpenseForm({ expenseId, assets, trashedAssetIds = [], catalogIt
       });
       const result = await response.json();
       if (!response.ok) { setError(result.message ?? "Không thể lưu khoản chi."); return; }
+      if (!expenseId && attachment) {
+        const uploadError = await attachExpenseImage(result.data.id, attachment);
+        if (uploadError) window.alert(`Đã lưu khoản chi nhưng chưa lưu được ảnh: ${uploadError} Bạn có thể thêm lại ảnh trong trang sửa khoản chi.`);
+      }
       const expenseItemId = requestedAssetItemIndex === null ? undefined : result.data.itemIds?.[requestedAssetItemIndex];
       if (expenseItemId) {
         router.push(`/assets/new?expenseItemId=${expenseItemId}`);

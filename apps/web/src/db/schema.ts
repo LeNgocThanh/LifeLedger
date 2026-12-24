@@ -536,6 +536,83 @@ export const expenseItems = pgTable(
   ],
 );
 
+export const expenseDocuments = pgTable(
+  "expense_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    transactionId: uuid("transaction_id").notNull().references(() => expenseTransactions.id, { onDelete: "cascade" }),
+    uploadedByUserId: uuid("uploaded_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    documentType: varchar("document_type", { length: 100 }).notNull(),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    mimeType: varchar("mime_type", { length: 120 }).notNull(),
+    bytes: numeric("bytes", { precision: 15, scale: 0 }).notNull(),
+    cloudinaryPublicId: varchar("cloudinary_public_id", { length: 255 }).notNull(),
+    cloudinaryResourceType: varchar("cloudinary_resource_type", { length: 20 }).notNull(),
+    cloudinaryFormat: varchar("cloudinary_format", { length: 40 }).notNull(),
+    cloudinaryVersion: numeric("cloudinary_version", { precision: 15, scale: 0 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("expense_documents_transaction_index").on(table.transactionId),
+    uniqueIndex("expense_documents_cloudinary_public_id_unique").on(table.cloudinaryPublicId),
+  ],
+);
+
+/** Kết nối tới một nhà cung cấp AI do Administrator khai báo. Khóa API chỉ lưu dạng mã hóa. */
+export const aiConnections = pgTable("ai_connections", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  provider: varchar("provider", { length: 30 }).notNull(),
+  baseUrl: text("base_url"),
+  model: varchar("model", { length: 200 }).notNull(),
+  encryptedApiKey: text("encrypted_api_key"),
+  apiKeyUpdatedAt: timestamp("api_key_updated_at", { withTimezone: true }),
+  enabled: boolean("enabled").default(true).notNull(),
+  networkScope: varchar("network_scope", { length: 10 }).default("PUBLIC").notNull(),
+  lastTestOk: boolean("last_test_ok"),
+  lastTestMessage: text("last_test_message"),
+  lastTestAt: timestamp("last_test_at", { withTimezone: true }),
+  createdByUserId: uuid("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Mỗi tác vụ AI (ví dụ đọc hóa đơn) chọn kết nối chính, kết nối dự phòng và giới hạn dùng. */
+export const aiTasks = pgTable("ai_tasks", {
+  key: varchar("key", { length: 60 }).primaryKey(),
+  enabled: boolean("enabled").default(false).notNull(),
+  primaryConnectionId: uuid("primary_connection_id").references(() => aiConnections.id, { onDelete: "set null" }),
+  fallbackConnectionId: uuid("fallback_connection_id").references(() => aiConnections.id, { onDelete: "set null" }),
+  dailyLimitPerUser: integer("daily_limit_per_user").default(20).notNull(),
+  extraInstructions: text("extra_instructions"),
+  updatedByUserId: uuid("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const aiUsageLogs = pgTable(
+  "ai_usage_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    taskKey: varchar("task_key", { length: 60 }).notNull(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    spaceId: uuid("space_id").references(() => spaces.id, { onDelete: "set null" }),
+    connectionId: uuid("connection_id").references(() => aiConnections.id, { onDelete: "set null" }),
+    connectionName: varchar("connection_name", { length: 100 }).notNull(),
+    provider: varchar("provider", { length: 30 }).notNull(),
+    model: varchar("model", { length: 200 }).notNull(),
+    ok: boolean("ok").notNull(),
+    errorMessage: varchar("error_message", { length: 300 }),
+    durationMs: integer("duration_ms").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("ai_usage_logs_task_user_created_index").on(table.taskKey, table.userId, table.createdAt),
+    index("ai_usage_logs_created_index").on(table.createdAt),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Space = typeof spaces.$inferSelect;
@@ -550,3 +627,8 @@ export type CatalogItem = typeof catalogItems.$inferSelect;
 export type ExpenseTransaction = typeof expenseTransactions.$inferSelect;
 export type RecurringExpense = typeof recurringExpenses.$inferSelect;
 export type ExpenseItem = typeof expenseItems.$inferSelect;
+
+export type ExpenseDocument = typeof expenseDocuments.$inferSelect;
+export type AiConnection = typeof aiConnections.$inferSelect;
+export type AiTask = typeof aiTasks.$inferSelect;
+export type AiUsageLog = typeof aiUsageLogs.$inferSelect;

@@ -5,16 +5,20 @@ import {
   formatMoneyInput,
   parseMoneyInput,
   QUICK_PAYMENT_METHODS,
+  type ReceiptScan,
+  type ReceiptScanStatus,
 } from "@qlts/domain";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { apiFetch } from "../lib/api";
+import { attachExpenseImage } from "../lib/receipt";
 import { formatCurrency } from "../lib/format";
 import type { SpaceMember } from "../lib/types";
 import { colors, controlHeight, radius } from "../theme";
 import { FormScreen } from "./form-screen";
+import { type ReceiptCapture, ReceiptScanCard } from "./receipt-scan-card";
 import { ChoiceChips, Field, Section, SelectField, TextAction } from "./ui";
 
 export type QuickExpenseValues = {
@@ -25,14 +29,27 @@ export type QuickExpenseValues = {
   merchantName: string;
   paymentMethod: string;
   paidByUserId: string;
+  /** HH:MM theo hóa đơn, chuỗi rỗng nếu không có. */
+  time: string;
+  merchantAddress: string;
+  orderNumber: string;
+  receipt: ReceiptScan | null;
+  /** Tách theo từng dòng hàng trên hóa đơn khi mở form chi tiết. */
+  splitLines: boolean;
+  /** Ảnh hóa đơn sẽ đính kèm sau khi lưu. */
+  receiptImageUri: string | null;
 };
 
 export function toLocalDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-/** Hôm nay ghi đúng giờ hiện tại; ngày khác ghi 12 giờ trưa để không lệch sang ngày bên cạnh. */
-export function toOccurredAt(date: string) {
+/**
+ * Giờ trên hóa đơn được ưu tiên. Nếu không có: hôm nay ghi đúng giờ hiện tại,
+ * ngày khác ghi 12 giờ trưa để không lệch sang ngày bên cạnh.
+ */
+export function toOccurredAt(date: string, time = "") {
+  if (time) return new Date(`${date}T${time}:00`);
   return date === toLocalDate(new Date()) ? new Date() : new Date(`${date}T12:00:00`);
 }
 
@@ -40,10 +57,11 @@ const TODAY = "Hôm nay";
 const YESTERDAY = "Hôm qua";
 const OTHER_DAY = "Ngày khác";
 
-export function QuickExpenseScreen({ suggestions, members, currentUserId, onOpenDetails }: {
+export function QuickExpenseScreen({ suggestions, members, currentUserId, receiptStatus, onOpenDetails }: {
   suggestions: ExpenseSuggestion[];
   members: SpaceMember[];
   currentUserId: string;
+  receiptStatus: ReceiptScanStatus | null;
   onOpenDetails: (values: QuickExpenseValues) => void;
 }) {
   const today = toLocalDate(new Date());
@@ -56,13 +74,44 @@ export function QuickExpenseScreen({ suggestions, members, currentUserId, onOpen
   const [merchantName, setMerchantName] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paidByUserId, setPaidByUserId] = useState(currentUserId);
+  const [time, setTime] = useState("");
+  const [merchantAddress, setMerchantAddress] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [capture, setCapture] = useState<ReceiptCapture | null>(null);
+  const [keepImage, setKeepImage] = useState(true);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const date = dayChoice === TODAY ? today : dayChoice === YESTERDAY ? yesterday : otherDate.trim();
 
   function currentValues(): QuickExpenseValues {
     const amount = parseMoneyInput(amountText);
-    return { title, amount: Number.isNaN(amount) ? 0 : amount, category: category || "Khác", date, merchantName, paymentMethod, paidByUserId };
+    return {
+      title, amount: Number.isNaN(amount) ? 0 : amount, category: category || "Khác", date, merchantName, paymentMethod, paidByUserId,
+      time, merchantAddress, orderNumber, receipt: capture?.scan ?? null, splitLines: false, receiptImageUri: keepImage ? capture?.uri ?? null : null,
+    };
+  }
+
+  function chooseDay(choice: string) {
+    setDayChoice(choice);
+    setTime("");
+  }
+
+  function applyReceipt(next: ReceiptCapture) {
+    setCapture(next);
+    const scan = next.scan;
+    if (!scan?.readable) return;
+    setAmountText(formatMoneyInput(String(scan.total)));
+    if (scan.title) setTitle(scan.title);
+    setCategory(scan.category);
+    if (scan.date) {
+      setDayChoice(scan.date === today ? TODAY : scan.date === yesterday ? YESTERDAY : OTHER_DAY);
+      setOtherDate(scan.date);
+      setTime(scan.time);
+    }
+    setMerchantName(scan.merchantName);
+    setMerchantAddress(scan.merchantAddress);
+    setOrderNumber(scan.orderNumber);
+    if (scan.paymentMethod) setPaymentMethod(scan.paymentMethod);
   }
 
   function applySuggestion(suggestion: ExpenseSuggestion) {
@@ -79,15 +128,20 @@ export function QuickExpenseScreen({ suggestions, members, currentUserId, onOpen
     if (Number.isNaN(amount) || amount <= 0) { setError("Hãy nhập số tiền lớn hơn 0."); return; }
     if (!title.trim()) { setError("Hãy nhập nội dung khoản chi."); return; }
     if (!category) { setError("Hãy chọn nhóm chi."); return; }
-    const occurredAt = toOccurredAt(date);
+    const occurredAt = toOccurredAt(date, time);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(occurredAt.getTime())) { setError("Ngày chi không hợp lệ. Hãy nhập theo dạng YYYY-MM-DD."); return; }
     setIsSubmitting(true);
     try {
-      await apiFetch<{ id: string }>("/api/v1/expenses", {
+      const created = await apiFetch<{ id: string }>("/api/v1/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildQuickExpenseInput({ title, amount, category, merchantName, paymentMethod, paidByUserId, occurredAt: occurredAt.toISOString() })),
+        body: JSON.stringify(buildQuickExpenseInput({ title, amount, category, merchantName, paymentMethod, paidByUserId, merchantAddress, orderNumber, occurredAt: occurredAt.toISOString() })),
       });
+      if (keepImage && capture?.uri) {
+        const documentType = capture.scan?.paymentMethod === "Chuyển khoản" && !capture.scan.items.length ? "Ảnh chuyển khoản" : "Hóa đơn";
+        const uploadError = await attachExpenseImage(created.id, capture.uri, documentType);
+        if (uploadError) Alert.alert("Đã lưu khoản chi", `Nhưng chưa lưu được ảnh: ${uploadError} Bạn có thể thêm lại ảnh khi sửa khoản chi.`);
+      }
       router.dismissTo("/expenses");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Không thể lưu khoản chi.");
@@ -98,6 +152,13 @@ export function QuickExpenseScreen({ suggestions, members, currentUserId, onOpen
 
   return (
     <FormScreen error={error} isSubmitting={isSubmitting} onSubmit={() => void submit()} submitLabel="Lưu khoản chi">
+      <ReceiptScanCard keepImage={keepImage} onCaptured={applyReceipt} onCleared={() => setCapture(null)} onKeepImageChange={setKeepImage} status={receiptStatus} />
+      {capture?.scan?.readable && capture.scan.items.length > 1 ? (
+        <View style={styles.splitNotice}>
+          <Text style={styles.splitText}>Hóa đơn có {capture.scan.items.length} dòng hàng, đang ghi gộp thành một khoản.</Text>
+          <TextAction label="Tách theo từng dòng" onPress={() => onOpenDetails({ ...currentValues(), splitLines: true })} />
+        </View>
+      ) : null}
       {suggestions.length > 0 ? (
         <View style={styles.suggestions}>
           <Text style={styles.label}>Hay ghi</Text>
@@ -131,8 +192,9 @@ export function QuickExpenseScreen({ suggestions, members, currentUserId, onOpen
         </View>
         <Field label="Nội dung *" maxLength={200} onChangeText={setTitle} placeholder="Ví dụ: Cà phê, Đổ xăng" value={title} />
         <ChoiceChips label="Nhóm chi *" onChange={setCategory} options={EXPENSE_CATEGORIES} value={category} />
-        <ChoiceChips label="Ngày chi" onChange={setDayChoice} options={[TODAY, YESTERDAY, OTHER_DAY]} value={dayChoice} />
-        {dayChoice === OTHER_DAY ? <Field label="Ngày khác" onChangeText={setOtherDate} placeholder="YYYY-MM-DD" value={otherDate} /> : null}
+        <ChoiceChips label="Ngày chi" onChange={chooseDay} options={[TODAY, YESTERDAY, OTHER_DAY]} value={dayChoice} />
+        {dayChoice === OTHER_DAY ? <Field label="Ngày khác" onChangeText={(value) => { setOtherDate(value); setTime(""); }} placeholder="YYYY-MM-DD" value={otherDate} /> : null}
+        {time ? <Text style={styles.timeNote}>Lúc {time} theo hóa đơn</Text> : null}
       </Section>
 
       <Section title="Không bắt buộc">
@@ -163,4 +225,7 @@ const styles = StyleSheet.create({
   zeros: { minWidth: 64, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: radius.control, backgroundColor: colors.brandSoft },
   zerosText: { color: colors.brand, fontSize: 16, fontWeight: "700" },
   details: { alignItems: "center", paddingBottom: 8 },
+  splitNotice: { gap: 4, padding: 12, borderRadius: radius.card, backgroundColor: colors.warningSoft },
+  splitText: { color: colors.warning, fontSize: 14 },
+  timeNote: { marginTop: -6, marginBottom: 10, color: colors.muted, fontSize: 13 },
 });

@@ -9,6 +9,7 @@ import {
   Receipt,
   Share2,
   ShieldCheck,
+  Sparkles,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const navItems: NavItem[] = [
 ];
 
 const administratorItem: NavItem = { label: "Danh mục chung", href: "/admin/catalog", icon: ShieldCheck };
+const aiAdministratorItem: NavItem = { label: "Cấu hình AI", href: "/admin/ai", icon: Sparkles };
 
 type AppFrameProps = {
   children: ReactNode;
@@ -113,6 +115,7 @@ export function AppFrame({ children, context }: AppFrameProps) {
         <nav aria-label="Điều hướng chính">
           {navItems.map((item) => renderItem(item, "nav-item"))}
           {context.isAdministrator ? renderItem(administratorItem, "nav-item") : null}
+          {context.isAdministrator ? renderItem(aiAdministratorItem, "nav-item") : null}
         </nav>
 
         <div className="sidebar-footer">
@@ -133,6 +136,7 @@ export function AppFrame({ children, context }: AppFrameProps) {
           </Link>
           <nav aria-label="Tiện ích">
             {context.isAdministrator ? renderIconLink(administratorItem) : null}
+            {context.isAdministrator ? renderIconLink(aiAdministratorItem) : null}
             {renderIconLink(trashItem)}
           </nav>
           <SignOutButton />

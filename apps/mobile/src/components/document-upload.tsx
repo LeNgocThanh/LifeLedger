@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { apiFetch } from "../lib/api";
+import { uploadPart } from "../lib/receipt";
 import { colors } from "../theme";
 import { Button, ErrorMessage, SelectField, toSelectOptions } from "./ui";
 
@@ -23,7 +24,7 @@ export function DocumentUpload({ assetId, onUploaded }: { assetId: string; onUpl
     const file = result.assets[0];
     const formData = new FormData();
     formData.append("documentType", documentType);
-    formData.append("file", { uri: file.uri, name: file.name, type: file.mimeType ?? "application/octet-stream" } as unknown as Blob);
+    formData.append("file", uploadPart(file.uri, file.name, file.mimeType ?? "application/octet-stream"));
     setIsUploading(true);
     try {
       await apiFetch(`/api/v1/assets/${assetId}/documents`, { method: "POST", body: formData });

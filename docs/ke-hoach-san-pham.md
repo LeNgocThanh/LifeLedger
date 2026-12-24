@@ -715,6 +715,7 @@ Giai đoạn sau có thể triển khai:
 - Quản lý thông tin tài sản cơ bản và thông tin mua hàng.
 - Ảnh, giấy tờ và tệp đính kèm.
 - Lịch sử bảo trì, sửa chữa và nâng cấp.
+- Nhắc hạn bảo hành, bảo dưỡng và giấy tờ trên web và mobile.
 - Nhiều khoản chi phí và linh kiện trong một sự kiện.
 - Lịch sử dùng tiền theo dòng thời gian, mỗi giao dịch có nhiều mặt hàng hoặc dịch vụ.
 - Tìm kiếm sâu trong giao dịch và liên kết mặt hàng với tài sản.
@@ -746,7 +747,6 @@ Các nội dung sau được chuyển sang giai đoạn sau:
 - Chế độ SQLite độc lập trên điện thoại.
 - Đồng bộ ngoại tuyến và xử lý xung đột.
 - Mã hóa đầu cuối.
-- Nhắc lịch bảo trì và hết hạn giấy tờ.
 - OCR hoặc AI đọc hóa đơn và giấy tờ.
 - Tính khấu hao và định giá hiện tại.
 - Kết nối cửa hàng, gara hoặc hãng bảo hành.
@@ -790,7 +790,7 @@ Trong MVP, bán, cho hoặc chuyển nhượng chỉ được ghi nhận như tr
 - Tài sản cha, con và quan hệ liên quan.
 - Loại tài sản và trường tùy chỉnh.
 - Chia sẻ công khai có kiểm soát.
-- Sau đó mới xem xét SQLite/offline, mã hóa đầu cuối, chuyển nhượng, nhắc lịch, OCR và định giá.
+- Sau đó mới xem xét SQLite/offline, mã hóa đầu cuối, chuyển nhượng, OCR và định giá.
 
 ## 26. Các nội dung cần thiết kế tiếp
 

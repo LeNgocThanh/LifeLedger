@@ -38,6 +38,13 @@ export const uploadAssetDocumentSchema = z.object({
   documentType: z.string().trim().min(1).max(100),
 });
 
+export const assetDeadlineSchema = z.object({
+  name: z.string().trim().min(1, "Tên giấy tờ là bắt buộc.").max(100, "Tên giấy tờ dài tối đa 100 ký tự."),
+  dueDate: z.iso.date("Ngày hết hạn chưa hợp lệ."),
+});
+
+export type AssetDeadlineInput = z.infer<typeof assetDeadlineSchema>;
+
 const eventItemSchema = z.object({
   catalogItemId: z.uuid().optional().or(z.literal("")),
   name: z.string().trim().min(1, "Tên linh kiện hoặc vật tư là bắt buộc.").max(200),

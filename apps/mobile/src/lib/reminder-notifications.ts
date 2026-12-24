@@ -21,6 +21,10 @@ function noticeText(reminder: Reminder, offset: number) {
   if (reminder.kind === "warranty") {
     return offset === 0 ? `Hết hạn bảo hành hôm nay (${date}).` : `Hết hạn bảo hành sau ${offset} ngày, vào ${date}.`;
   }
+  if (reminder.kind === "document") {
+    const name = reminder.note ?? "Giấy tờ";
+    return offset === 0 ? `${name} hết hạn hôm nay (${date}).` : `${name} hết hạn sau ${offset} ngày, vào ${date}.`;
+  }
   const what = reminder.note ? `: ${reminder.note}` : "";
   return offset === 0 ? `Đến lịch bảo dưỡng hôm nay${what}.` : `Đến lịch bảo dưỡng sau ${offset} ngày, vào ${date}${what}.`;
 }
@@ -30,7 +34,7 @@ async function loadAllReminders() {
   const spaces = await apiFetch<SpaceSummary[]>("/api/v1/spaces");
   const results = await Promise.all(spaces.map((space) => apiFetch<{ items: Reminder[] }>("/api/v1/reminders", {}, space.id).catch(() => ({ items: [] }))));
   const unique = new Map<string, Reminder>();
-  for (const reminder of results.flatMap((result) => result.items)) unique.set(`${reminder.kind}:${reminder.assetId}`, reminder);
+  for (const reminder of results.flatMap((result) => result.items)) unique.set(`${reminder.kind}:${reminder.deadlineId ?? reminder.assetId}`, reminder);
   return [...unique.values()];
 }
 
@@ -44,7 +48,7 @@ export async function syncReminderNotifications() {
   if (!permission.granted) return;
 
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, { name: "Nhắc hạn bảo hành và bảo dưỡng", importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, { name: "Nhắc hạn bảo hành, bảo dưỡng và giấy tờ", importance: Notifications.AndroidImportance.DEFAULT });
   }
 
   const reminders = await loadAllReminders();

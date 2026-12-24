@@ -1,6 +1,6 @@
-/** Quy tắc nhắc hạn bảo hành và bảo dưỡng. Không đọc cơ sở dữ liệu để kiểm thử được. */
+/** Quy tắc nhắc hạn bảo hành, bảo dưỡng và giấy tờ. Không đọc cơ sở dữ liệu để kiểm thử được. */
 
-export type ReminderKind = "warranty" | "maintenance";
+export type ReminderKind = "warranty" | "maintenance" | "document";
 
 export type Reminder = {
   assetId: string;
@@ -10,8 +10,10 @@ export type Reminder = {
   dueDate: string;
   /** Số ngày còn lại tính từ hôm nay theo múi giờ không gian; âm là đã quá hạn. */
   daysLeft: number;
-  /** Nội dung lần ghi lịch sử đặt lịch bảo dưỡng; không có với bảo hành. */
+  /** Nội dung lần ghi lịch sử đặt lịch bảo dưỡng; tên giấy tờ với hạn giấy tờ; không có với bảo hành. */
   note?: string;
+  /** Chỉ có với hạn giấy tờ, vì một tài sản có thể có nhiều giấy tờ. */
+  deadlineId?: string;
 };
 
 export type ReminderAsset = {
@@ -30,12 +32,19 @@ export type ReminderEvent = {
   nextMaintenanceDate: string | null;
 };
 
+export type ReminderDeadline = {
+  id: string;
+  assetId: string;
+  name: string;
+  dueDate: string;
+};
+
 /** Tài sản đã bán, cho, mất, thanh lý hoặc ngừng dùng thì không nhắc nữa. */
 export const INACTIVE_ASSET_STATUSES = ["inactive", "sold", "transferred", "lost", "disposed"];
 
 /** Hiện trong mục "Sắp đến hạn" khi còn từ ngần này ngày trở xuống. */
 export const UPCOMING_WINDOW_DAYS = 30;
-/** Bảo hành đã hết quá ngần này ngày thì thôi hiện. Bảo dưỡng quá hạn thì hiện đến khi ghi lần bảo dưỡng mới. */
+/** Bảo hành đã hết quá ngần này ngày thì thôi hiện. Bảo dưỡng quá hạn thì hiện đến khi ghi lần bảo dưỡng mới; giấy tờ quá hạn thì hiện đến khi gia hạn hoặc xóa. */
 export const EXPIRED_WARRANTY_DAYS = 30;
 /** API trả thêm các hạn xa để điện thoại hẹn giờ thông báo trước. */
 export const SCHEDULE_WINDOW_DAYS = 400;
@@ -59,7 +68,7 @@ function findMaintenanceDue(events: ReminderEvent[]) {
 }
 
 /** Mọi hạn trong khoảng cần biết, sắp xếp hạn gần nhất (hoặc quá lâu nhất) trước. */
-export function buildReminders(assets: ReminderAsset[], events: ReminderEvent[], today: string, horizonDays = SCHEDULE_WINDOW_DAYS): Reminder[] {
+export function buildReminders(assets: ReminderAsset[], events: ReminderEvent[], deadlines: ReminderDeadline[], today: string, horizonDays = SCHEDULE_WINDOW_DAYS): Reminder[] {
   const reminders: Reminder[] = [];
   for (const asset of assets) {
     if (INACTIVE_ASSET_STATUSES.includes(asset.status)) continue;
@@ -76,6 +85,13 @@ export function buildReminders(assets: ReminderAsset[], events: ReminderEvent[],
         reminders.push({ assetId: asset.id, assetName: asset.name, kind: "maintenance", dueDate: maintenance.dueDate, daysLeft, note: maintenance.note });
       }
     }
+    for (const deadline of deadlines) {
+      if (deadline.assetId !== asset.id) continue;
+      const daysLeft = daysBetween(today, deadline.dueDate);
+      if (daysLeft <= horizonDays) {
+        reminders.push({ assetId: asset.id, assetName: asset.name, kind: "document", dueDate: deadline.dueDate, daysLeft, note: deadline.name, deadlineId: deadline.id });
+      }
+    }
   }
   return reminders.sort((left, right) => left.daysLeft - right.daysLeft || left.assetName.localeCompare(right.assetName, "vi"));
 }
@@ -86,6 +102,11 @@ export function isDueSoon(reminder: Reminder) {
 }
 
 export function describeReminder(reminder: Reminder) {
+  if (reminder.kind === "document") {
+    const name = reminder.note ?? "Giấy tờ";
+    if (reminder.daysLeft === 0) return `${name} hết hạn hôm nay`;
+    return reminder.daysLeft > 0 ? `${name} hết hạn sau ${reminder.daysLeft} ngày` : `${name} đã hết hạn ${-reminder.daysLeft} ngày`;
+  }
   const what = reminder.kind === "warranty" ? "Hết bảo hành" : "Bảo dưỡng";
   if (reminder.daysLeft === 0) return `${what} hôm nay`;
   if (reminder.daysLeft > 0) return `${what} sau ${reminder.daysLeft} ngày`;

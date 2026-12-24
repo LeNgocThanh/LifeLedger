@@ -91,7 +91,7 @@ pnpm --filter @qlts/web db:seed:catalog
 
 Seed danh mục chung lấy người tạo từ tài khoản đã xác nhận đầu tiên khớp `ADMIN_EMAILS`, thêm các linh kiện/vật tư phổ biến và có thể chạy lại mà không tạo bản ghi trùng theo tên, nhóm và mã linh kiện.
 
-Schema hiện tại gồm người dùng, xác thực, không gian, thành viên, lời mời, tài sản, quan hệ tài sản–không gian, tài liệu, lịch sử tài sản, danh mục linh kiện và lịch sử dùng tiền.
+Schema hiện tại gồm người dùng, xác thực, không gian, thành viên, lời mời, tài sản, quan hệ tài sản–không gian, tài liệu, hạn giấy tờ, lịch sử tài sản, danh mục linh kiện và lịch sử dùng tiền.
 
 ## Đăng ký và không gian cá nhân
 
@@ -157,7 +157,8 @@ Schema hiện tại gồm người dùng, xác thực, không gian, thành viên
 
 - API danh sách và tạo khoản chi sử dụng `GET /api/v1/expenses` và `POST /api/v1/expenses`. `GET` nhận thêm `limit` (tối đa 500) để lấy các khoản mới nhất.
 - Ghi chi nhanh tạo một khoản chi bình thường có đúng một mục (`buildQuickExpenseInput` trong `@qlts/domain`), nên báo cáo và form chi tiết dùng lại được. Gợi ý "Hay ghi" lấy từ 100 khoản gần nhất (`buildExpenseSuggestions`).
-- Nhắc hạn: `GET /api/v1/reminders` trả hạn bảo hành (`assets.warranty_expires_at`) và hạn bảo dưỡng của không gian hiện hành, trong khoảng 400 ngày tới; `isDueSoon` đánh dấu hạn đã quá hoặc còn trong 30 ngày. Hạn bảo dưỡng lấy từ lần ghi lịch sử mới nhất có đặt lịch hoặc là lần "Bảo trì hoặc bảo dưỡng", nên ghi lần bảo dưỡng mới là xong hạn cũ. Tài sản đã bán, cho, mất, thanh lý hoặc ngừng dùng không được nhắc. Quy tắc ở `apps/web/src/lib/reminder-policy.ts`, có kiểm thử.
+- Nhắc hạn: `GET /api/v1/reminders` trả hạn bảo hành (`assets.warranty_expires_at`), hạn bảo dưỡng và hạn giấy tờ (`asset_deadlines`) của không gian hiện hành, trong khoảng 400 ngày tới; `isDueSoon` đánh dấu hạn đã quá hoặc còn trong 30 ngày. Hạn bảo dưỡng lấy từ lần ghi lịch sử mới nhất có đặt lịch hoặc là lần "Bảo trì hoặc bảo dưỡng", nên ghi lần bảo dưỡng mới là xong hạn cũ. Tài sản đã bán, cho, mất, thanh lý hoặc ngừng dùng không được nhắc. Quy tắc ở `apps/web/src/lib/reminder-policy.ts`, có kiểm thử.
+- Hạn giấy tờ là danh sách tên và ngày hết hạn của từng tài sản, tách khỏi `asset_documents` vì không bắt buộc có tệp. Dùng `POST /api/v1/assets/:id/deadlines`, `PATCH` và `DELETE /api/v1/assets/:id/deadlines/:deadlineId`, quyền như sửa tài sản. Gia hạn là cập nhật ngày mới, không lưu lịch sử hạn cũ. Giấy tờ quá hạn được nhắc đến khi gia hạn hoặc xóa.
 - Thông báo nhắc hạn trên mobile là thông báo hẹn giờ trên máy (`expo-notifications`, chạy được trong Expo Go), không cần máy chủ đẩy. Mỗi lần mở app, máy đọc hạn của mọi không gian người dùng thuộc về và hẹn lại lúc 8 giờ sáng các ngày trước 30 ngày, 7 ngày và đúng ngày, tối đa 60 thông báo.
 - Báo cáo tháng: `GET /api/v1/reports/spending?month=YYYY-MM` (mặc định tháng hiện tại theo múi giờ không gian). Tính theo `allocated_amount` của từng mục nên hóa đơn nhiều nhóm được chia đúng phần; bỏ giao dịch đã hoàn tiền hoặc đã hủy. Phần tính toán ở `apps/web/src/lib/spending-summary.ts`, có kiểm thử.
 - Form khoản chi luôn gửi `paidByUserId`; nếu không gửi, máy chủ ghi người chi là người đang lưu.

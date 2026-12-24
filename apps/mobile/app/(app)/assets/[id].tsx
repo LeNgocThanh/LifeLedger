@@ -4,17 +4,17 @@ import { useCallback, useState } from "react";
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AssetDeadlines } from "../../../src/components/asset-deadlines";
 import { DocumentUpload } from "../../../src/components/document-upload";
 import { AssetStatusBadge, Button, Card, EmptyNote, ErrorMessage, LoadingScreen, Section, TextAction } from "../../../src/components/ui";
 import { apiFetch } from "../../../src/lib/api";
+import { getDaysLeft } from "../../../src/lib/deadline";
 import { formatCurrency, formatDate } from "../../../src/lib/format";
 import type { AssetDetail, AssetEvent } from "../../../src/lib/types";
 import { colors, spacing } from "../../../src/theme";
 
 function describeWarranty(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  const now = new Date();
-  const daysLeft = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000);
+  const daysLeft = getDaysLeft(date);
   return `${formatDate(`${date}T00:00:00`)} · ${daysLeft < 0 ? "đã hết bảo hành" : `còn ${daysLeft} ngày`}`;
 }
 
@@ -128,6 +128,10 @@ export default function AssetDetailScreen() {
         <DetailRow label="Bảo hành đến" value={asset.warrantyExpiresAt ? describeWarranty(asset.warrantyExpiresAt) : null} />
         <DetailRow label="Giá mua" value={asset.purchasePrice ? formatCurrency(asset.purchasePrice, asset.currency) : null} />
         {asset.description ? <Text style={styles.description}>{asset.description}</Text> : null}
+      </Section>
+
+      <Section title="Hạn giấy tờ">
+        <AssetDeadlines assetId={asset.id} canManage={asset.canManage} deadlines={asset.deadlines ?? []} onChanged={() => void loadAsset(true)} />
       </Section>
 
       <Section title={`Lịch sử (${asset.events.length})`}>

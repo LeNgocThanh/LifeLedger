@@ -281,6 +281,31 @@ export const assetDocuments = pgTable(
   ],
 );
 
+/** Hạn của giấy tờ như đăng kiểm, bảo hiểm. Tách khỏi `assetDocuments` vì không bắt buộc có tệp. */
+export const assetDeadlines = pgTable(
+  "asset_deadlines",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    dueDate: date("due_date").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("asset_deadlines_asset_due_index").on(table.assetId, table.dueDate),
+  ],
+);
+
 export const assetEvents = pgTable(
   "asset_events",
   {
@@ -480,6 +505,7 @@ export type NewSpace = typeof spaces.$inferInsert;
 export type Asset = typeof assets.$inferSelect;
 export type NewAsset = typeof assets.$inferInsert;
 export type AssetDocument = typeof assetDocuments.$inferSelect;
+export type AssetDeadline = typeof assetDeadlines.$inferSelect;
 export type AssetEvent = typeof assetEvents.$inferSelect;
 export type AssetEventItem = typeof assetEventItems.$inferSelect;
 export type CatalogItem = typeof catalogItems.$inferSelect;

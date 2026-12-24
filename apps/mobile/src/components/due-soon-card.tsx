@@ -19,12 +19,12 @@ export function DueSoonCard({ reminders }: { reminders: Reminder[] }) {
         return (
           <Pressable
             accessibilityRole="button"
-            key={`${reminder.kind}-${reminder.assetId}`}
+            key={`${reminder.kind}-${reminder.deadlineId ?? reminder.assetId}`}
             onPress={() => router.push(`/assets/${reminder.assetId}`)}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
             <View style={[styles.icon, isOverdue && styles.iconOverdue]}>
-              <Ionicons color={isOverdue ? colors.warning : colors.brand} name={reminder.kind === "warranty" ? "shield-checkmark-outline" : "construct-outline"} size={18} />
+              <Ionicons color={isOverdue ? colors.warning : colors.brand} name={reminder.kind === "warranty" ? "shield-checkmark-outline" : reminder.kind === "document" ? "document-text-outline" : "construct-outline"} size={18} />
             </View>
             <View style={styles.text}>
               <Text numberOfLines={1} style={styles.asset}>{reminder.assetName}</Text>

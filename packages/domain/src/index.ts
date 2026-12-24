@@ -30,6 +30,28 @@ export const ASSET_EVENT_TYPES = [
   "Ghi chú khác",
 ] as const;
 
+/** Gợi ý tên giấy tờ có hạn; người dùng vẫn nhập tên khác được. */
+export const DEADLINE_NAMES = ["Đăng kiểm", "Bảo hiểm bắt buộc", "Bảo hiểm vật chất", "Phí đường bộ", "Hợp đồng", "Giấy phép"] as const;
+
+/** Các mức gia hạn chọn nhanh, tính theo tháng. */
+export const DEADLINE_TERMS = [
+  { label: "+6 tháng", months: 6 },
+  { label: "+1 năm", months: 12 },
+  { label: "+2 năm", months: 24 },
+] as const;
+
+/** Cộng tháng vào ngày YYYY-MM-DD; ngày không có trong tháng đích thì lấy ngày cuối tháng. */
+export function addMonthsToDate(date: string, months: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Gia hạn tính tiếp từ hạn cũ khi còn hạn, từ hôm nay khi đã quá hạn hoặc chưa có hạn. */
+export function extendDeadline(currentDueDate: string | null, today: string, months: number): string {
+  return addMonthsToDate(currentDueDate && currentDueDate > today ? currentDueDate : today, months);
+}
+
 export const EXPENSE_STATUSES = [
   "Hoàn tất",
   "Hoàn tiền một phần",

@@ -37,6 +37,8 @@ export type AssetEvent = {
   items: AssetEventItem[];
 };
 
+export type AssetDeadline = { id: string; name: string; dueDate: string };
+
 export type AssetDetail = {
   id: string;
   canManage: boolean;
@@ -63,6 +65,7 @@ export type AssetDetail = {
     fileName: string;
     bytes: number;
   }>;
+  deadlines: AssetDeadline[];
   events: AssetEvent[];
 };
 
@@ -110,14 +113,15 @@ export type ExpenseTransaction = {
   items: ExpenseItem[];
 };
 
-/** Một hạn bảo hành hoặc bảo dưỡng, từ `GET /api/v1/reminders`. */
+/** Một hạn bảo hành, bảo dưỡng hoặc giấy tờ, từ `GET /api/v1/reminders`. */
 export type Reminder = {
   assetId: string;
   assetName: string;
-  kind: "warranty" | "maintenance";
+  kind: "warranty" | "maintenance" | "document";
   dueDate: string;
   daysLeft: number;
   note?: string;
+  deadlineId?: string;
   label: string;
   isDueSoon: boolean;
 };

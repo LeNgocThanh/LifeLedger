@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { AssetDeadlines } from "@/components/asset-deadlines";
 import { AssetDocumentUploader } from "@/components/asset-document-uploader";
 import { AssetSpaceManager } from "@/components/asset-space-manager";
 import { PageContainer, PageHeader } from "@/components/page-layout";
 import { MoveToTrashButton } from "@/components/trash-actions";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getAssetForSpace, getAssetPurchaseSource, listAssetDocuments, listAssetEvents } from "@/lib/assets";
+import { getAssetForSpace, getAssetPurchaseSource, listAssetDeadlines, listAssetDocuments, listAssetEvents } from "@/lib/assets";
 import { getAssetWriteAuthorization } from "@/lib/authorization";
 import { getCurrentContext } from "@/lib/current-context";
 import { daysBetween } from "@/lib/reminder-policy";
@@ -66,12 +67,14 @@ export default async function AssetDetailPage({
   }
 
   const item = asset;
-  const [documents, events, purchaseSource, authorization] = await Promise.all([
+  const [documents, deadlines, events, purchaseSource, authorization] = await Promise.all([
     listAssetDocuments(item.id),
+    listAssetDeadlines(item.id),
     listAssetEvents(item.id),
     getAssetPurchaseSource(item.id),
     getAssetWriteAuthorization(item.id, context.space.id, context.session.user.id),
   ]);
+  const today = toDateInputValue(new Date(), context.space.timezone);
   const canManage = authorization?.canWrite ?? false;
   const visibleSource = purchaseSource?.transaction.spaceId === context.space.id ? purchaseSource : null;
 
@@ -125,7 +128,7 @@ export default async function AssetDetailPage({
                 label="Ngày mua"
                 value={item.purchaseDate ? new Date(item.purchaseDate).toLocaleDateString("vi-VN") : null}
               />
-              <Field label="Bảo hành đến" value={item.warrantyExpiresAt ? <WarrantyValue date={item.warrantyExpiresAt} today={toDateInputValue(new Date(), context.space.timezone)} /> : null} />
+              <Field label="Bảo hành đến" value={item.warrantyExpiresAt ? <WarrantyValue date={item.warrantyExpiresAt} today={today} /> : null} />
               <Field
                 label={purchaseSource ? "Giá mua được phân bổ" : "Giá mua"}
                 value={
@@ -140,6 +143,16 @@ export default async function AssetDetailPage({
               <Field label="Thanh toán" value={item.paymentMethod} />
               <Field label="Mã đơn hàng" value={item.orderNumber} />
             </dl>
+          </CardContent>
+        </Card>
+
+        {/* Hạn giấy tờ */}
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Hạn giấy tờ</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AssetDeadlines assetId={item.id} canManage={canManage} deadlines={deadlines} today={today} />
           </CardContent>
         </Card>
 

@@ -1,10 +1,11 @@
 import "server-only";
 
 import type { AssetStatus, AssetSummary } from "@qlts/domain";
-import { and, desc, eq, exists, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, or } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import {
+  assetDeadlines,
   assetDocuments,
   assetEventItems,
   assetEvents,
@@ -157,6 +158,14 @@ export async function listAssetDocuments(assetId: string) {
     .from(assetDocuments)
     .where(eq(assetDocuments.assetId, assetId))
     .orderBy(desc(assetDocuments.createdAt));
+}
+
+export async function listAssetDeadlines(assetId: string) {
+  return getDatabase()
+    .select({ id: assetDeadlines.id, name: assetDeadlines.name, dueDate: assetDeadlines.dueDate })
+    .from(assetDeadlines)
+    .where(eq(assetDeadlines.assetId, assetId))
+    .orderBy(asc(assetDeadlines.dueDate), asc(assetDeadlines.name));
 }
 
 export async function listAssetEvents(assetId: string) {

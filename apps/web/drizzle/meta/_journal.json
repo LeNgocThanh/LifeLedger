@@ -71,6 +71,13 @@
       "when": 1797860091190,
       "tag": "0009_asset_warranty",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798119333333,
+      "tag": "0010_asset_deadlines",
+      "breakpoints": true
     }
   ]
 }

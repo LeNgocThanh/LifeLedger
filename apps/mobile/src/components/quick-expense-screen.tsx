@@ -32,7 +32,7 @@ export function toLocalDate(date: Date) {
 }
 
 /** Hôm nay ghi đúng giờ hiện tại; ngày khác ghi 12 giờ trưa để không lệch sang ngày bên cạnh. */
-function toOccurredAt(date: string) {
+export function toOccurredAt(date: string) {
   return date === toLocalDate(new Date()) ? new Date() : new Date(`${date}T12:00:00`);
 }
 

@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 
 import { LoadingScreen } from "../../src/components/ui";
 import { authClient } from "../../src/lib/auth-client";
-import { getNotificationAssetId, syncReminderNotifications } from "../../src/lib/reminder-notifications";
+import { getNotificationPath, syncReminderNotifications } from "../../src/lib/reminder-notifications";
 import { colors } from "../../src/theme";
 
 export default function AppLayout() {
@@ -24,11 +24,11 @@ export default function AppLayout() {
   }, [userId]);
 
   useEffect(() => {
-    const assetId = userId ? getNotificationAssetId(lastResponse) : null;
+    const path = userId ? getNotificationPath(lastResponse) : null;
     const responseId = lastResponse?.notification.request.identifier ?? null;
-    if (!assetId || handledResponse.current === responseId) return;
+    if (!path || handledResponse.current === responseId) return;
     handledResponse.current = responseId;
-    router.push(`/assets/${assetId}`);
+    router.push(path);
   }, [lastResponse, userId]);
 
   if (isPending && !session) return <LoadingScreen />;
@@ -52,6 +52,7 @@ export default function AppLayout() {
       <Stack.Screen name="assets/[id]/history/new" options={{ title: "Thêm lịch sử" }} />
       <Stack.Screen name="assets/[id]/history/[eventId]/edit" options={{ title: "Chỉnh sửa lịch sử" }} />
       <Stack.Screen name="expenses/summary" options={{ title: "Chi tiêu theo tháng" }} />
+      <Stack.Screen name="expenses/recurring" options={{ title: "Khoản chi định kỳ" }} />
       <Stack.Screen name="expenses/new" options={{ title: "Ghi khoản chi" }} />
       <Stack.Screen name="expenses/[id]/edit" options={{ title: "Sửa khoản chi" }} />
     </Stack>

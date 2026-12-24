@@ -40,9 +40,10 @@ export const DEADLINE_TERMS = [
   { label: "+2 năm", months: 24 },
 ] as const;
 
-/** Cộng tháng vào ngày YYYY-MM-DD; ngày không có trong tháng đích thì lấy ngày cuối tháng. */
-export function addMonthsToDate(date: string, months: number): string {
-  const [year, month, day] = date.split("-").map(Number);
+/** Cộng tháng vào ngày YYYY-MM-DD; ngày không có trong tháng đích thì lấy ngày cuối tháng. `anchorDay` là ngày mong muốn trong tháng, mặc định là ngày của `date`. */
+export function addMonthsToDate(date: string, months: number, anchorDay?: number): string {
+  const [year, month, ownDay] = date.split("-").map(Number);
+  const day = anchorDay ?? ownDay;
   const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
   return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
 }
@@ -51,6 +52,15 @@ export function addMonthsToDate(date: string, months: number): string {
 export function extendDeadline(currentDueDate: string | null, today: string, months: number): string {
   return addMonthsToDate(currentDueDate && currentDueDate > today ? currentDueDate : today, months);
 }
+
+/** Chu kỳ của khoản chi định kỳ, tính theo tháng. */
+export const RECURRING_INTERVALS = [
+  { label: "Hằng tháng", months: 1 },
+  { label: "Mỗi 2 tháng", months: 2 },
+  { label: "Mỗi 3 tháng", months: 3 },
+  { label: "Mỗi 6 tháng", months: 6 },
+  { label: "Hằng năm", months: 12 },
+] as const;
 
 export const EXPENSE_STATUSES = [
   "Hoàn tất",

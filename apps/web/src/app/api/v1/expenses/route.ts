@@ -1,16 +1,12 @@
 import { createExpenseSchema } from "@qlts/validation";
-import { eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
-import { assets, expenseItems, expenseTransactions } from "@/db/schema";
 import { validateExpenseReferences } from "@/lib/authorization";
 import { canWriteToSpace } from "@/lib/authorization-policy";
 import { areCatalogItemsAvailable } from "@/lib/catalog";
 import { getCurrentContext } from "@/lib/current-context";
-import { calculateExpense, expenseStatusByLabel, listExpensesForSpace } from "@/lib/expenses";
+import { insertExpense, listExpensesForSpace } from "@/lib/expenses";
 import { isLinkedAssetConflict, linkedAssetConflictMessage } from "@/lib/linked-asset-conflict";
-import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
-import { toDateInputValue } from "@/lib/space-time";
 
 export async function GET(request: Request) {
   const context = await getCurrentContext();
@@ -54,58 +50,11 @@ export async function POST(request: Request) {
   if (referenceIssue) {
     return Response.json({ message: "Người thanh toán, tài sản hoặc lịch sử liên kết không thuộc không gian hiện hành." }, { status: 400 });
   }
-  const totals = calculateExpense(input.items, input.discountAmount, input.feeAmount, input.actualPaidAmount);
-  const purchaseDate = toDateInputValue(new Date(input.occurredAt), context.space.timezone);
-  const transaction = await getDatabase().transaction(async (database) => {
-    const [created] = await database.insert(expenseTransactions).values({
-      spaceId: context.space.id,
-      createdByUserId: context.session.user.id,
-      paidByUserId: input.paidByUserId || context.session.user.id,
-      lastEditedByUserId: context.session.user.id,
-      title: input.title,
-      occurredAt: new Date(input.occurredAt),
-      merchantName: input.merchantName,
-      merchantAddress: input.merchantAddress,
-      merchantPhone: input.merchantPhone,
-      paymentMethod: input.paymentMethod,
-      orderNumber: input.orderNumber,
-      status: expenseStatusByLabel[input.status],
-      currency: input.currency,
-      subtotal: totals.subtotal.toString(),
-      itemDiscountAmount: totals.itemDiscountAmount.toString(),
-      discountAmount: input.discountAmount.toString(),
-      feeAmount: input.feeAmount.toString(),
-      expectedTotal: totals.expectedTotal.toString(),
-      actualPaidAmount: input.actualPaidAmount.toString(),
-      notes: input.notes,
-    }).returning();
-
-    const createdItems = await database.insert(expenseItems).values(input.items.map((item, index) => ({
-      transactionId: created.id,
-      catalogItemId: item.catalogItemId || undefined,
-      linkedAssetId: item.linkedAssetId || undefined,
-      linkedAssetEventId: item.linkedAssetEventId || undefined,
-      name: item.name,
-      category: item.category,
-      quantity: item.quantity.toString(),
-      unit: item.unit,
-      unitPrice: item.unitPrice.toString(),
-      discountAmount: item.discountAmount.toString(),
-      lineTotal: totals.lineTotals[index].toString(),
-      allocatedAmount: totals.allocations[index].toString(),
-      notes: item.notes,
-    }))).returning({ id: expenseItems.id });
-
-    for (const [index, item] of input.items.entries()) {
-      if (!item.linkedAssetId) continue;
-      await database.update(assets).set({
-        ...buildLinkedAssetPurchaseUpdate({ ...input, purchaseDate }, totals.allocations[index]),
-        updatedAt: new Date(),
-      }).where(eq(assets.id, item.linkedAssetId));
-    }
-
-    return { created, itemIds: createdItems.map((item) => item.id) };
-  }).catch((error: unknown) => {
+  const transaction = await getDatabase().transaction((database) => insertExpense(database, {
+    input,
+    space: context.space,
+    userId: context.session.user.id,
+  })).catch((error: unknown) => {
     if (isLinkedAssetConflict(error)) return null;
     throw error;
   });
@@ -113,9 +62,9 @@ export async function POST(request: Request) {
   if (!transaction) return Response.json({ message: linkedAssetConflictMessage }, { status: 409 });
 
   return Response.json({
-    data: { id: transaction.created.id, itemIds: transaction.itemIds },
-    warning: totals.expectedTotal !== input.actualPaidAmount
-      ? `Tổng dự kiến là ${totals.expectedTotal}, khác số thực trả ${input.actualPaidAmount}.`
+    data: { id: transaction.id, itemIds: transaction.itemIds },
+    warning: transaction.expectedTotal !== input.actualPaidAmount
+      ? `Tổng dự kiến là ${transaction.expectedTotal}, khác số thực trả ${input.actualPaidAmount}.`
       : undefined,
   }, { status: 201 });
 }

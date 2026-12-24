@@ -1,4 +1,4 @@
-import { ArrowRight, BellRing, Boxes, CalendarDays, ChevronRight, FileClock, Package, Plus, Receipt, ShieldCheck, Wallet, Wrench } from "lucide-react";
+import { ArrowRight, BellRing, Boxes, CalendarDays, CalendarSync, ChevronRight, FileClock, Package, Plus, Receipt, ShieldCheck, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { listAssetsForSpace } from "@/lib/assets";
 import { getCurrentContext } from "@/lib/current-context";
 import { listExpensesForSpace } from "@/lib/expenses";
+import { listRecurringExpenses } from "@/lib/recurring";
 import { listRemindersForSpace } from "@/lib/reminders";
 import { describeChange, getMonthKey, summarizeSpending } from "@/lib/spending-summary";
 
@@ -60,12 +61,14 @@ export default async function Home() {
 
   const personalSpace = context.space;
   const canWrite = context.role !== "viewer";
-  const [assets, expenses, reminders] = await Promise.all([
+  const [assets, expenses, reminders, recurring] = await Promise.all([
     listAssetsForSpace(personalSpace.id),
     listExpensesForSpace(personalSpace.id),
     listRemindersForSpace(personalSpace.id, personalSpace.timezone),
+    listRecurringExpenses(personalSpace.id, personalSpace.timezone),
   ]);
   const dueSoon = reminders.items.filter((reminder) => reminder.isDueSoon);
+  const dueRecurring = recurring.filter((item) => item.isDue);
   const totalValue = assets.reduce(
     (total, asset) => total + (asset.purchasePrice ?? 0),
     0,
@@ -152,7 +155,7 @@ export default async function Home() {
         />
       </div>
 
-      {dueSoon.length > 0 ? (
+      {dueSoon.length + dueRecurring.length > 0 ? (
         <section className="space-y-4 pt-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <BellRing aria-hidden="true" className="text-primary size-5" />
@@ -161,6 +164,23 @@ export default async function Home() {
           <Card className="py-0">
             <CardContent className="p-0">
               <ul className="divide-y">
+                {dueRecurring.map((item) => (
+                  <li key={item.id}>
+                    <Link className="hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 p-4 outline-none transition-colors sm:gap-4" href="/expenses/recurring">
+                      <span aria-hidden="true" className={item.daysLeft < 0 ? "flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700" : "bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"}>
+                        <CalendarSync className="size-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <strong className="block truncate font-medium">{item.title}</strong>
+                        <span className="text-muted-foreground block truncate text-sm">Khoản chi định kỳ · {formatCurrency(item.amount)}</span>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <strong className={item.daysLeft < 0 ? "block text-sm font-medium text-amber-700" : "block text-sm font-medium"}>{item.label}</strong>
+                        <span className="text-muted-foreground text-xs tabular-nums">{new Date(`${item.nextDueDate}T00:00:00`).toLocaleDateString("vi-VN")}</span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
                 {dueSoon.map((reminder) => {
                   const Icon = reminder.kind === "warranty" ? ShieldCheck : reminder.kind === "document" ? FileClock : Wrench;
                   const isOverdue = reminder.daysLeft < 0;

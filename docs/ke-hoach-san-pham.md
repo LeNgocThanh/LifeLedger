@@ -718,6 +718,7 @@ Giai đoạn sau có thể triển khai:
 - Nhắc hạn bảo hành, bảo dưỡng và giấy tờ trên web và mobile.
 - Nhiều khoản chi phí và linh kiện trong một sự kiện.
 - Lịch sử dùng tiền theo dòng thời gian, mỗi giao dịch có nhiều mặt hàng hoặc dịch vụ.
+- Khoản chi định kỳ, nhắc khi đến kỳ và xác nhận từng kỳ trên web và mobile.
 - Tìm kiếm sâu trong giao dịch và liên kết mặt hàng với tài sản.
 - Tìm kiếm và lọc tài sản; tìm kiếm sâu trong lịch sử và khoản chi.
 - Thùng rác 7 ngày cho tài sản và khoản chi trên web.

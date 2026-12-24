@@ -126,6 +126,24 @@ export type Reminder = {
   isDueSoon: boolean;
 };
 
+/** Một khoản chi định kỳ, từ `GET /api/v1/recurring-expenses`. */
+export type RecurringExpense = {
+  id: string;
+  title: string;
+  category: string;
+  amount: number;
+  merchantName: string | null;
+  paymentMethod: string | null;
+  paidByUserId: string;
+  intervalMonths: number;
+  nextDueDate: string;
+  endDate: string | null;
+  daysLeft: number;
+  isFinished: boolean;
+  isDue: boolean;
+  label: string;
+};
+
 export type SpendingGroup = { key: string; amount: number; count: number };
 
 /** Báo cáo chi tiêu một tháng, từ `GET /api/v1/reports/spending`. */

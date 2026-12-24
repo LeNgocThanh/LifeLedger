@@ -1,11 +1,17 @@
 import "server-only";
 
 import type { ExpenseStatus } from "@qlts/domain";
+import type { CreateExpenseInput } from "@qlts/validation";
 import { and, desc, eq, exists, ilike, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
-import { expenseItems, expenseTransactions } from "@/db/schema";
+import { assets, expenseItems, expenseTransactions } from "@/db/schema";
+import { calculateExpense } from "@/lib/expense-calculation";
+import { buildLinkedAssetPurchaseUpdate } from "@/lib/linked-asset-purchase";
+import { toDateInputValue } from "@/lib/space-time";
 export { calculateExpense } from "@/lib/expense-calculation";
+
+type DatabaseTransaction = Parameters<Parameters<ReturnType<typeof getDatabase>["transaction"]>[0]>[0];
 
 export const expenseStatusByLabel = {
   "Hoàn tất": "completed",
@@ -92,4 +98,62 @@ export async function getExpenseItemForSpace(id: string, spaceId: string) {
     .limit(1);
 
   return row ?? null;
+}
+
+/** Ghi khoản chi cùng các mặt hàng. Nơi gọi phải kiểm tra quyền và các tham chiếu trước. */
+export async function insertExpense(database: DatabaseTransaction, { input, space, userId }: {
+  input: CreateExpenseInput;
+  space: { id: string; timezone: string };
+  userId: string;
+}) {
+  const totals = calculateExpense(input.items, input.discountAmount, input.feeAmount, input.actualPaidAmount);
+  const purchaseDate = toDateInputValue(new Date(input.occurredAt), space.timezone);
+  const [created] = await database.insert(expenseTransactions).values({
+    spaceId: space.id,
+    createdByUserId: userId,
+    paidByUserId: input.paidByUserId || userId,
+    lastEditedByUserId: userId,
+    title: input.title,
+    occurredAt: new Date(input.occurredAt),
+    merchantName: input.merchantName,
+    merchantAddress: input.merchantAddress,
+    merchantPhone: input.merchantPhone,
+    paymentMethod: input.paymentMethod,
+    orderNumber: input.orderNumber,
+    status: expenseStatusByLabel[input.status],
+    currency: input.currency,
+    subtotal: totals.subtotal.toString(),
+    itemDiscountAmount: totals.itemDiscountAmount.toString(),
+    discountAmount: input.discountAmount.toString(),
+    feeAmount: input.feeAmount.toString(),
+    expectedTotal: totals.expectedTotal.toString(),
+    actualPaidAmount: input.actualPaidAmount.toString(),
+    notes: input.notes,
+  }).returning();
+
+  const createdItems = await database.insert(expenseItems).values(input.items.map((item, index) => ({
+    transactionId: created.id,
+    catalogItemId: item.catalogItemId || undefined,
+    linkedAssetId: item.linkedAssetId || undefined,
+    linkedAssetEventId: item.linkedAssetEventId || undefined,
+    name: item.name,
+    category: item.category,
+    quantity: item.quantity.toString(),
+    unit: item.unit,
+    unitPrice: item.unitPrice.toString(),
+    discountAmount: item.discountAmount.toString(),
+    lineTotal: totals.lineTotals[index].toString(),
+    allocatedAmount: totals.allocations[index].toString(),
+    notes: item.notes,
+  }))).returning({ id: expenseItems.id });
+
+  for (const [index, item] of input.items.entries()) {
+    if (!item.linkedAssetId) continue;
+    await database.update(assets).set({
+      ...buildLinkedAssetPurchaseUpdate({ ...input, purchaseDate }, totals.allocations[index]),
+      updatedAt: new Date(),
+    }).where(eq(assets.id, item.linkedAssetId));
+  }
+
+  return { id: created.id, itemIds: createdItems.map((item) => item.id), expectedTotal: totals.expectedTotal };
 }

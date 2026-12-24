@@ -78,6 +78,13 @@
       "when": 1798119333333,
       "tag": "0010_asset_deadlines",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798119983217,
+      "tag": "0011_recurring_expenses",
+      "breakpoints": true
     }
   ]
 }

@@ -135,11 +135,11 @@ export const updateSpaceMemberSchema = z.object({
   role: z.enum(["owner", "manager", "viewer"]),
 });
 
-const recurringAmountSchema = z.number().positive("Số tiền phải lớn hơn 0.").max(999_999_999_999, "Số tiền quá lớn.");
+const positiveAmountSchema = z.number().positive("Số tiền phải lớn hơn 0.").max(999_999_999_999, "Số tiền quá lớn.");
 
 export const recurringExpenseSchema = z.object({
   title: z.string().trim().min(1, "Nội dung khoản chi là bắt buộc.").max(200),
-  amount: recurringAmountSchema,
+  amount: positiveAmountSchema,
   category: z.string().trim().min(1, "Hãy chọn nhóm chi.").max(120),
   merchantName: optionalTrimmedText(200),
   paymentMethod: optionalTrimmedText(100),
@@ -154,6 +154,17 @@ export type RecurringExpenseInput = z.infer<typeof recurringExpenseSchema>;
 /** `dueDate` là kỳ người dùng đang nhìn thấy, để bấm hai lần không ghi thành hai kỳ. */
 export const skipRecurringExpenseSchema = z.object({ dueDate: z.iso.date() });
 export const recordRecurringExpenseSchema = skipRecurringExpenseSchema.extend({
-  amount: recurringAmountSchema,
+  amount: positiveAmountSchema,
   occurredAt: z.iso.datetime({ offset: true }),
 });
+
+/** Toàn bộ ngân sách tháng của không gian; `total` là `null` khi không đặt mức chung. */
+export const budgetSchema = z.object({
+  total: positiveAmountSchema.nullable(),
+  categories: z.array(z.object({
+    category: z.string().trim().min(1, "Tên nhóm chi là bắt buộc.").max(120),
+    amount: positiveAmountSchema,
+  })).max(100).refine((items) => new Set(items.map((item) => item.category)).size === items.length, "Mỗi nhóm chi chỉ đặt một mức ngân sách."),
+});
+
+export type BudgetInput = z.infer<typeof budgetSchema>;

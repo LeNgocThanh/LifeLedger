@@ -497,6 +497,19 @@ export const recurringExpenses = pgTable(
   (table) => [index("recurring_expenses_space_due_index").on(table.spaceId, table.nextDueDate)],
 );
 
+/** Ngân sách tháng theo nhóm chi, áp dụng cho mọi tháng. Nhóm rỗng là ngân sách chung. */
+export const spendingBudgets = pgTable(
+  "spending_budgets",
+  {
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    category: varchar("category", { length: 120 }).notNull(),
+    amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+    updatedByUserId: uuid("updated_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.spaceId, table.category] })],
+);
+
 export const expenseItems = pgTable(
   "expense_items",
   {

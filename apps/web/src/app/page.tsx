@@ -1,4 +1,4 @@
-import { ArrowRight, BellRing, Boxes, CalendarDays, CalendarSync, ChevronRight, FileClock, Package, Plus, Receipt, ShieldCheck, Wallet, Wrench } from "lucide-react";
+import { ArrowRight, BellRing, Boxes, CalendarDays, CalendarSync, ChevronRight, FileClock, Package, Plus, Receipt, ShieldCheck, Target, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -8,6 +8,8 @@ import { StatCard } from "@/components/stat-card";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { listAssetsForSpace } from "@/lib/assets";
+import { buildBudgetProgress, getBudgetWarnings } from "@/lib/budget-policy";
+import { getBudgets } from "@/lib/budgets";
 import { getCurrentContext } from "@/lib/current-context";
 import { listExpensesForSpace } from "@/lib/expenses";
 import { listRecurringExpenses } from "@/lib/recurring";
@@ -61,11 +63,12 @@ export default async function Home() {
 
   const personalSpace = context.space;
   const canWrite = context.role !== "viewer";
-  const [assets, expenses, reminders, recurring] = await Promise.all([
+  const [assets, expenses, reminders, recurring, budgets] = await Promise.all([
     listAssetsForSpace(personalSpace.id),
     listExpensesForSpace(personalSpace.id),
     listRemindersForSpace(personalSpace.id, personalSpace.timezone),
     listRecurringExpenses(personalSpace.id, personalSpace.timezone),
+    getBudgets(personalSpace.id),
   ]);
   const dueSoon = reminders.items.filter((reminder) => reminder.isDueSoon);
   const dueRecurring = recurring.filter((item) => item.isDue);
@@ -77,6 +80,8 @@ export default async function Home() {
   const totalSpent = eligibleExpenses.reduce((total, expense) => total + Number(expense.actualPaidAmount), 0);
   const now = new Date();
   const thisMonth = summarizeSpending(expenses, getMonthKey(now, personalSpace.timezone), personalSpace.timezone);
+  const budget = buildBudgetProgress(budgets, thisMonth);
+  const budgetWarnings = getBudgetWarnings(budget);
   const currentDate = getDateParts(now, personalSpace.timezone);
   const currentCalendarValue = calendarValue(currentDate);
   const currentDay = new Date(currentCalendarValue).getUTCDay();
@@ -213,6 +218,19 @@ export default async function Home() {
 
       <section className="space-y-4 pt-4">
         <SectionHeading title="Lịch sử dùng tiền" href="/expenses/summary" action="Báo cáo tháng" />
+
+        {budgetWarnings.length > 0 ? (
+          <Link className="block space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 outline-none focus-visible:ring-2 focus-visible:ring-primary" href="/expenses/summary">
+            <strong className="flex items-center gap-2 font-semibold"><Target aria-hidden="true" className="size-4" />Ngân sách tháng này</strong>
+            {budgetWarnings.map((item) => (
+              <span className="block" key={item.category ?? ""}>
+                {item.category ?? "Tổng ngân sách"}: {item.level === "over"
+                  ? `vượt ${formatCurrency(-item.remaining, personalSpace.defaultCurrency)}`
+                  : `sắp hết, còn ${formatCurrency(item.remaining, personalSpace.defaultCurrency)}`} ({item.percent}%)
+              </span>
+            ))}
+          </Link>
+        ) : null}
 
         <div className="grid gap-4 md:grid-cols-3">
           <Link className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary" href="/expenses/summary">

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatCurrency } from "../lib/format";
 import type { SpendingReport } from "../lib/types";
 import { colors, radius, spacing } from "../theme";
+import { BudgetNotice } from "./budget";
 
 /** Một dòng của biểu đồ thanh ngang: tên, số tiền, thanh tỉ lệ so với dòng lớn nhất, phần trăm tổng chi. */
 export function SpendingBar({ label, amount, count, max, total, currency, isSelected = false, onPress }: {
@@ -47,6 +48,7 @@ export function MonthSummaryCard({ report, onPress }: { report: SpendingReport; 
       </View>
       <Text style={styles.cardTotal}>{formatCurrency(report.total, report.currency)}</Text>
       <Text style={styles.cardNote}>{report.count} khoản · {report.changeLabel}</Text>
+      {onPress ? <BudgetNotice report={report} /> : null}
       {top.length > 0 ? (
         <View style={styles.cardBars}>
           {top.map((group) => (

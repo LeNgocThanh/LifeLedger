@@ -85,6 +85,13 @@
       "when": 1798119983217,
       "tag": "0011_recurring_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798120635063,
+      "tag": "0012_spending_budgets",
+      "breakpoints": true
     }
   ]
 }

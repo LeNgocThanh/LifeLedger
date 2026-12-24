@@ -146,6 +146,18 @@ export type RecurringExpense = {
 
 export type SpendingGroup = { key: string; amount: number; count: number };
 
+export type Budgets = { total: number | null; categories: Array<{ category: string; amount: number }> };
+
+/** `category` là `null` với ngân sách chung; `remaining` âm là đã vượt. */
+export type BudgetProgress = {
+  category: string | null;
+  amount: number;
+  spent: number;
+  remaining: number;
+  percent: number;
+  level: "ok" | "near" | "over";
+};
+
 /** Báo cáo chi tiêu một tháng, từ `GET /api/v1/reports/spending`. */
 export type SpendingReport = {
   month: string;
@@ -159,6 +171,8 @@ export type SpendingReport = {
   previousTotal: number;
   count: number;
   categories: SpendingGroup[];
+  /** Không có khi máy chủ chưa cập nhật. */
+  budget?: { total: BudgetProgress | null; categories: BudgetProgress[] };
   payers: Array<SpendingGroup & { name: string }>;
   entries: Array<{ id: string; title: string; occurredAt: string; category: string; amount: number }>;
 };

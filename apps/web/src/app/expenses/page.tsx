@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, Plus, Receipt, X } from "lucide-react";
+import { CalendarSync, ChartNoAxesColumn, Download, Plus, Receipt, X } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -41,7 +41,11 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         eyebrow={context.space.name}
         description="Theo dõi mình đã chi gì, khi nào và ở đâu theo dòng thời gian."
         action={(
-          <div className="flex w-full gap-2 sm:w-auto">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <LinkButton href="/expenses/recurring" variant="outline" className="flex-1 sm:flex-none">
+              <CalendarSync />
+              Định kỳ
+            </LinkButton>
             <LinkButton href="/expenses/summary" variant="outline" className="flex-1 sm:flex-none">
               <ChartNoAxesColumn />
               Báo cáo tháng
@@ -84,7 +88,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         </form>
       </Card>
 
-      <div className="flex items-center justify-between text-sm"><strong>{transactions.length} khoản chi</strong><Link className="text-button" href="/trash">Mở thùng rác</Link></div>
+      <div className="flex items-center justify-between text-sm"><strong>{transactions.length} khoản chi</strong><span className="flex gap-4"><Link className="text-button inline-flex items-center gap-1" href="/export"><Download aria-hidden="true" className="size-4" />Xuất Excel, CSV</Link><Link className="text-button" href="/trash">Mở thùng rác</Link></span></div>
 
       <section className="space-y-3">
         {transactions.map((transaction) => (

@@ -1,4 +1,4 @@
-import { ASSET_EVENT_TYPES, ASSET_STATUSES, ASSET_TYPES, EXPENSE_STATUSES } from "@qlts/domain";
+import { ASSET_EVENT_TYPES, ASSET_STATUSES, ASSET_TYPES, EXPENSE_STATUSES, RECURRING_INTERVALS } from "@qlts/domain";
 import { z } from "zod";
 
 const optionalTrimmedText = (maxLength: number) =>
@@ -37,6 +37,13 @@ export type UpdateAssetInput = z.infer<typeof updateAssetSchema>;
 export const uploadAssetDocumentSchema = z.object({
   documentType: z.string().trim().min(1).max(100),
 });
+
+export const assetDeadlineSchema = z.object({
+  name: z.string().trim().min(1, "Tên giấy tờ là bắt buộc.").max(100, "Tên giấy tờ dài tối đa 100 ký tự."),
+  dueDate: z.iso.date("Ngày hết hạn chưa hợp lệ."),
+});
+
+export type AssetDeadlineInput = z.infer<typeof assetDeadlineSchema>;
 
 const eventItemSchema = z.object({
   catalogItemId: z.uuid().optional().or(z.literal("")),
@@ -127,3 +134,37 @@ export const createSpaceInvitationSchema = z.object({
 export const updateSpaceMemberSchema = z.object({
   role: z.enum(["owner", "manager", "viewer"]),
 });
+
+const positiveAmountSchema = z.number().positive("Số tiền phải lớn hơn 0.").max(999_999_999_999, "Số tiền quá lớn.");
+
+export const recurringExpenseSchema = z.object({
+  title: z.string().trim().min(1, "Nội dung khoản chi là bắt buộc.").max(200),
+  amount: positiveAmountSchema,
+  category: z.string().trim().min(1, "Hãy chọn nhóm chi.").max(120),
+  merchantName: optionalTrimmedText(200),
+  paymentMethod: optionalTrimmedText(100),
+  paidByUserId: z.uuid().optional().or(z.literal("")),
+  intervalMonths: z.number().refine((value) => RECURRING_INTERVALS.some((interval) => interval.months === value), "Chu kỳ chưa hợp lệ."),
+  nextDueDate: z.iso.date("Ngày đến kỳ chưa hợp lệ."),
+  endDate: z.iso.date("Ngày kết thúc chưa hợp lệ.").optional().or(z.literal("")),
+}).refine((value) => !value.endDate || value.endDate >= value.nextDueDate, { message: "Ngày kết thúc phải từ kỳ tới trở đi.", path: ["endDate"] });
+
+export type RecurringExpenseInput = z.infer<typeof recurringExpenseSchema>;
+
+/** `dueDate` là kỳ người dùng đang nhìn thấy, để bấm hai lần không ghi thành hai kỳ. */
+export const skipRecurringExpenseSchema = z.object({ dueDate: z.iso.date() });
+export const recordRecurringExpenseSchema = skipRecurringExpenseSchema.extend({
+  amount: positiveAmountSchema,
+  occurredAt: z.iso.datetime({ offset: true }),
+});
+
+/** Toàn bộ ngân sách tháng của không gian; `total` là `null` khi không đặt mức chung. */
+export const budgetSchema = z.object({
+  total: positiveAmountSchema.nullable(),
+  categories: z.array(z.object({
+    category: z.string().trim().min(1, "Tên nhóm chi là bắt buộc.").max(120),
+    amount: positiveAmountSchema,
+  })).max(100).refine((items) => new Set(items.map((item) => item.category)).size === items.length, "Mỗi nhóm chi chỉ đặt một mức ngân sách."),
+});
+
+export type BudgetInput = z.infer<typeof budgetSchema>;

@@ -37,6 +37,8 @@ export type AssetEvent = {
   items: AssetEventItem[];
 };
 
+export type AssetDeadline = { id: string; name: string; dueDate: string };
+
 export type AssetDetail = {
   id: string;
   canManage: boolean;
@@ -63,6 +65,7 @@ export type AssetDetail = {
     fileName: string;
     bytes: number;
   }>;
+  deadlines: AssetDeadline[];
   events: AssetEvent[];
 };
 
@@ -110,19 +113,50 @@ export type ExpenseTransaction = {
   items: ExpenseItem[];
 };
 
-/** Một hạn bảo hành hoặc bảo dưỡng, từ `GET /api/v1/reminders`. */
+/** Một hạn bảo hành, bảo dưỡng hoặc giấy tờ, từ `GET /api/v1/reminders`. */
 export type Reminder = {
   assetId: string;
   assetName: string;
-  kind: "warranty" | "maintenance";
+  kind: "warranty" | "maintenance" | "document";
   dueDate: string;
   daysLeft: number;
   note?: string;
+  deadlineId?: string;
   label: string;
   isDueSoon: boolean;
 };
 
+/** Một khoản chi định kỳ, từ `GET /api/v1/recurring-expenses`. */
+export type RecurringExpense = {
+  id: string;
+  title: string;
+  category: string;
+  amount: number;
+  merchantName: string | null;
+  paymentMethod: string | null;
+  paidByUserId: string;
+  intervalMonths: number;
+  nextDueDate: string;
+  endDate: string | null;
+  daysLeft: number;
+  isFinished: boolean;
+  isDue: boolean;
+  label: string;
+};
+
 export type SpendingGroup = { key: string; amount: number; count: number };
+
+export type Budgets = { total: number | null; categories: Array<{ category: string; amount: number }> };
+
+/** `category` là `null` với ngân sách chung; `remaining` âm là đã vượt. */
+export type BudgetProgress = {
+  category: string | null;
+  amount: number;
+  spent: number;
+  remaining: number;
+  percent: number;
+  level: "ok" | "near" | "over";
+};
 
 /** Báo cáo chi tiêu một tháng, từ `GET /api/v1/reports/spending`. */
 export type SpendingReport = {
@@ -137,6 +171,8 @@ export type SpendingReport = {
   previousTotal: number;
   count: number;
   categories: SpendingGroup[];
+  /** Không có khi máy chủ chưa cập nhật. */
+  budget?: { total: BudgetProgress | null; categories: BudgetProgress[] };
   payers: Array<SpendingGroup & { name: string }>;
   entries: Array<{ id: string; title: string; occurredAt: string; category: string; amount: number }>;
 };

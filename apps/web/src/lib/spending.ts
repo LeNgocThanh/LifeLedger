@@ -4,13 +4,15 @@ import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 
 import { getDatabase } from "@/db/client";
 import { expenseItems, expenseTransactions } from "@/db/schema";
+import { buildBudgetProgress } from "@/lib/budget-policy";
+import { getBudgets } from "@/lib/budgets";
 import { listSpaceMembers } from "@/lib/spaces";
 import { getSpendingQueryRange, summarizeSpending } from "@/lib/spending-summary";
 
-/** Báo cáo chi tiêu một tháng của không gian, kèm tên người chi. */
+/** Báo cáo chi tiêu một tháng của không gian, kèm tên người chi và mức dùng ngân sách. */
 export async function getSpendingReport(spaceId: string, month: string, timeZone: string) {
   const range = getSpendingQueryRange(month);
-  const [transactions, members] = await Promise.all([
+  const [transactions, members, budgets] = await Promise.all([
     getDatabase().select({
       id: expenseTransactions.id,
       title: expenseTransactions.title,
@@ -24,6 +26,7 @@ export async function getSpendingReport(spaceId: string, month: string, timeZone
       lt(expenseTransactions.occurredAt, range.to),
     )),
     listSpaceMembers(spaceId),
+    getBudgets(spaceId),
   ]);
   const items = transactions.length === 0 ? [] : await getDatabase().select({
     transactionId: expenseItems.transactionId,
@@ -39,6 +42,7 @@ export async function getSpendingReport(spaceId: string, month: string, timeZone
   const names = new Map(members.map((member) => [member.userId, member.displayName]));
   return {
     ...summary,
+    budget: buildBudgetProgress(budgets, summary),
     payers: summary.payers.map((payer) => ({ ...payer, name: names.get(payer.key) ?? "Thành viên đã rời" })),
   };
 }

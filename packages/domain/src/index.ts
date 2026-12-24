@@ -30,6 +30,38 @@ export const ASSET_EVENT_TYPES = [
   "Ghi chú khác",
 ] as const;
 
+/** Gợi ý tên giấy tờ có hạn; người dùng vẫn nhập tên khác được. */
+export const DEADLINE_NAMES = ["Đăng kiểm", "Bảo hiểm bắt buộc", "Bảo hiểm vật chất", "Phí đường bộ", "Hợp đồng", "Giấy phép"] as const;
+
+/** Các mức gia hạn chọn nhanh, tính theo tháng. */
+export const DEADLINE_TERMS = [
+  { label: "+6 tháng", months: 6 },
+  { label: "+1 năm", months: 12 },
+  { label: "+2 năm", months: 24 },
+] as const;
+
+/** Cộng tháng vào ngày YYYY-MM-DD; ngày không có trong tháng đích thì lấy ngày cuối tháng. `anchorDay` là ngày mong muốn trong tháng, mặc định là ngày của `date`. */
+export function addMonthsToDate(date: string, months: number, anchorDay?: number): string {
+  const [year, month, ownDay] = date.split("-").map(Number);
+  const day = anchorDay ?? ownDay;
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Gia hạn tính tiếp từ hạn cũ khi còn hạn, từ hôm nay khi đã quá hạn hoặc chưa có hạn. */
+export function extendDeadline(currentDueDate: string | null, today: string, months: number): string {
+  return addMonthsToDate(currentDueDate && currentDueDate > today ? currentDueDate : today, months);
+}
+
+/** Chu kỳ của khoản chi định kỳ, tính theo tháng. */
+export const RECURRING_INTERVALS = [
+  { label: "Hằng tháng", months: 1 },
+  { label: "Mỗi 2 tháng", months: 2 },
+  { label: "Mỗi 3 tháng", months: 3 },
+  { label: "Mỗi 6 tháng", months: 6 },
+  { label: "Hằng năm", months: 12 },
+] as const;
+
 export const EXPENSE_STATUSES = [
   "Hoàn tất",
   "Hoàn tiền một phần",
@@ -183,4 +215,37 @@ export function buildExpenseSuggestions(expenses: SuggestionSource[], limit = 6)
     .sort((left, right) => right.count - left.count || left.order - right.order)
     .slice(0, limit)
     .map((group) => group.suggestion);
+}
+
+/** Bảng có thể xuất ra tệp. File Excel gồm tất cả, mỗi bảng một trang; CSV mỗi lần một bảng. */
+export const EXPORT_TABLES = [
+  { key: "expenses", label: "Khoản chi" },
+  { key: "assets", label: "Tài sản" },
+  { key: "events", label: "Lịch sử tài sản" },
+  { key: "deadlines", label: "Hạn giấy tờ" },
+] as const;
+
+export type ExportTableKey = (typeof EXPORT_TABLES)[number]["key"];
+
+/** `all`, một năm (YYYY) hoặc một tháng (YYYY-MM). */
+export function isExportPeriod(value: string) {
+  return value === "all" || /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(value);
+}
+
+/** Các khoảng thời gian hay dùng, tính từ tháng hiện tại; `extra` là tháng đang xem ở báo cáo. */
+export function listExportPeriods(currentMonth: string, extra?: string) {
+  const [year, month] = currentMonth.split("-").map(Number);
+  const previousMonth = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
+  const periods = [
+    { value: currentMonth, label: "Tháng này" },
+    { value: previousMonth, label: "Tháng trước" },
+    { value: String(year), label: `Năm ${year}` },
+    { value: String(year - 1), label: `Năm ${year - 1}` },
+    { value: "all", label: "Tất cả" },
+  ];
+  if (extra && isExportPeriod(extra) && !periods.some((period) => period.value === extra)) {
+    const [extraYear, extraMonth] = extra.split("-");
+    periods.unshift({ value: extra, label: extraMonth ? `Tháng ${Number(extraMonth)}/${extraYear}` : `Năm ${extraYear}` });
+  }
+  return periods;
 }

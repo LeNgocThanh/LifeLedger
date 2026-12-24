@@ -31,7 +31,7 @@ function toLocalDateTime(date: Date) {
 }
 
 /** Hôm nay ghi đúng giờ hiện tại; ngày khác ghi 12 giờ trưa để không lệch sang ngày bên cạnh. */
-function toOccurredAt(date: string, today: string) {
+export function toOccurredAt(date: string, today: string) {
   return date === today ? toLocalDateTime(new Date()) : `${date}T12:00`;
 }
 

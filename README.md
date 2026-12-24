@@ -14,8 +14,11 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 ## Mục tiêu sản phẩm
 
 - Quản lý tập trung thông tin, giấy tờ và toàn bộ lịch sử vòng đời tài sản.
-- Nhắc hạn bảo hành và bảo dưỡng: mục "Sắp đến hạn" trên web và mobile; điện thoại tự hẹn thông báo trước 30 ngày, 7 ngày và đúng ngày.
+- Nhắc hạn bảo hành, bảo dưỡng và giấy tờ (đăng kiểm, bảo hiểm, hợp đồng...): mục "Sắp đến hạn" trên web và mobile; điện thoại tự hẹn thông báo trước 30 ngày, 7 ngày và đúng ngày.
 - Báo cáo chi tiêu theo tháng trên web và mobile: tổng chi so với tháng trước, chi theo nhóm (bấm để xem từng khoản) và theo người chi.
+- Xuất khoản chi, tài sản, lịch sử và hạn giấy tờ ra Excel hoặc CSV trên web và mobile.
+- Ngân sách tháng trên web và mobile: đặt mức chung hoặc theo nhóm chi, cảnh báo khi dùng từ 80% và khi vượt.
+- Khoản chi định kỳ trên web và mobile: nhắc khi đến kỳ, xác nhận số tiền thực trả bằng một nút hoặc bỏ qua kỳ; có ngày kết thúc cho trả góp.
 - Ghi chi nhanh trên web và mobile: chỉ cần số tiền, nội dung và nhóm chi; gợi ý các khoản hay ghi; chọn người chi trong không gian gia đình.
 - Kết nối khoản chi với tài sản để tránh nhập dữ liệu và tính giá trị hai lần.
 - Hỗ trợ tìm kiếm sâu theo tài sản, lịch sử, linh kiện, vật tư và khoản chi.
@@ -51,6 +54,7 @@ Gia Sản là ứng dụng quản lý tài sản và lịch sử dùng tiền d�
 - Tải ảnh và PDF lên Cloudinary thông qua API server.
 - PostgreSQL chỉ lưu metadata của tệp, không lưu nội dung nhị phân.
 - Tải lại giấy tờ và hình ảnh theo quyền truy cập tài sản.
+- Ghi ngày hết hạn của giấy tờ mà không cần tải tệp; gia hạn nhanh thêm 6 tháng, 1 năm hoặc 2 năm trên web và mobile.
 
 ### Lịch sử sử dụng và bảo trì
 

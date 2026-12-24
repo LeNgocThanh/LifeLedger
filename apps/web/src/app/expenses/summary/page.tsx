@@ -1,10 +1,13 @@
-import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { ChevronLeft, ChevronRight, Receipt, Target } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { BudgetRow } from "@/components/budget-progress";
 import { PageContainer, PageHeader } from "@/components/page-layout";
 import { StatCard } from "@/components/stat-card";
+import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { canWriteToSpace } from "@/lib/authorization-policy";
 import { getCurrentContext } from "@/lib/current-context";
 import { getSpendingReport } from "@/lib/spending";
 import { describeChange, formatMonthLabel, formatShare, getMonthKey, isMonthKey } from "@/lib/spending-summary";
@@ -53,6 +56,8 @@ export default async function SpendingSummaryPage({ searchParams }: { searchPara
   const maxCategory = report.categories[0]?.amount ?? 0;
   const maxPayer = report.payers[0]?.amount ?? 0;
   const dateFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: context.space.timezone, day: "2-digit", month: "2-digit" });
+  const canManage = canWriteToSpace(context.role);
+  const budgetItems = [...(report.budget.total ? [report.budget.total] : []), ...report.budget.categories];
   const monthNavigation = (
     <nav aria-label="Chọn tháng" className="flex items-center gap-1">
       <Link aria-label="Tháng trước" className="secondary-button px-3" href={`/expenses/summary?month=${report.previousMonth}`}><ChevronLeft className="size-4" /></Link>
@@ -80,6 +85,26 @@ export default async function SpendingSummaryPage({ searchParams }: { searchPara
         tone="highlight"
         value={formatCurrency(report.total, currency)}
       />
+
+      {budgetItems.length > 0 ? (
+        <Card className="gap-0 p-3">
+          <div className="flex items-center justify-between gap-3 px-3 pt-2 pb-1">
+            <h2 className="text-lg font-semibold tracking-tight">Ngân sách</h2>
+            {canManage ? <LinkButton href="/expenses/budget" size="sm" variant="outline">Sửa ngân sách</LinkButton> : null}
+          </div>
+          {month !== currentMonth ? <p className="text-muted-foreground px-3 pb-1 text-sm">So với mức ngân sách đang đặt hiện nay.</p> : null}
+          <div className="grid lg:grid-cols-2 lg:gap-x-4">
+            {budgetItems.map((item) => <BudgetRow formatAmount={(value) => formatCurrency(value, currency)} item={item} key={item.category ?? ""} />)}
+          </div>
+        </Card>
+      ) : canManage ? (
+        <Card className="flex-row flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-muted-foreground text-sm">Đặt mức chi mỗi tháng để biết khi nào sắp vượt.</p>
+          <LinkButton href="/expenses/budget" variant="outline"><Target />Đặt ngân sách</LinkButton>
+        </Card>
+      ) : null}
+
+      <p className="text-right text-sm"><Link className="text-button" href={`/export?period=${month}`}>Xuất Excel, CSV</Link></p>
 
       {report.count === 0 ? (
         <Card className="text-muted-foreground p-6 text-center">Chưa có khoản chi nào trong {formatMonthLabel(month).toLowerCase()}.</Card>

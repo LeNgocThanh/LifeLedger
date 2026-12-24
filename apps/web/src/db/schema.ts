@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -281,6 +282,31 @@ export const assetDocuments = pgTable(
   ],
 );
 
+/** Hạn của giấy tờ như đăng kiểm, bảo hiểm. Tách khỏi `assetDocuments` vì không bắt buộc có tệp. */
+export const assetDeadlines = pgTable(
+  "asset_deadlines",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    dueDate: date("due_date").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("asset_deadlines_asset_due_index").on(table.assetId, table.dueDate),
+  ],
+);
+
 export const assetEvents = pgTable(
   "asset_events",
   {
@@ -447,6 +473,43 @@ export const expenseTransactions = pgTable(
   ],
 );
 
+/** Mẫu của khoản chi lặp lại. Tiền chỉ được tính khi người dùng xác nhận từng kỳ thành một khoản chi. */
+export const recurringExpenses = pgTable(
+  "recurring_expenses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    createdByUserId: uuid("created_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    paidByUserId: uuid("paid_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    title: varchar("title", { length: 200 }).notNull(),
+    category: varchar("category", { length: 120 }).notNull(),
+    amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+    merchantName: varchar("merchant_name", { length: 200 }),
+    paymentMethod: varchar("payment_method", { length: 100 }),
+    intervalMonths: integer("interval_months").notNull(),
+    /** Ngày mong muốn trong tháng, để kỳ 31 không bị tụt về 28 sau tháng Hai. */
+    anchorDay: integer("anchor_day").notNull(),
+    nextDueDate: date("next_due_date").notNull(),
+    endDate: date("end_date"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("recurring_expenses_space_due_index").on(table.spaceId, table.nextDueDate)],
+);
+
+/** Ngân sách tháng theo nhóm chi, áp dụng cho mọi tháng. Nhóm rỗng là ngân sách chung. */
+export const spendingBudgets = pgTable(
+  "spending_budgets",
+  {
+    spaceId: uuid("space_id").notNull().references(() => spaces.id, { onDelete: "cascade" }),
+    category: varchar("category", { length: 120 }).notNull(),
+    amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
+    updatedByUserId: uuid("updated_by_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.spaceId, table.category] })],
+);
+
 export const expenseItems = pgTable(
   "expense_items",
   {
@@ -480,8 +543,10 @@ export type NewSpace = typeof spaces.$inferInsert;
 export type Asset = typeof assets.$inferSelect;
 export type NewAsset = typeof assets.$inferInsert;
 export type AssetDocument = typeof assetDocuments.$inferSelect;
+export type AssetDeadline = typeof assetDeadlines.$inferSelect;
 export type AssetEvent = typeof assetEvents.$inferSelect;
 export type AssetEventItem = typeof assetEventItems.$inferSelect;
 export type CatalogItem = typeof catalogItems.$inferSelect;
 export type ExpenseTransaction = typeof expenseTransactions.$inferSelect;
+export type RecurringExpense = typeof recurringExpenses.$inferSelect;
 export type ExpenseItem = typeof expenseItems.$inferSelect;

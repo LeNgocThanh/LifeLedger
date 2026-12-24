@@ -9,6 +9,7 @@ import {
   databaseStatusByLabel,
   getAssetForSpace,
   getAssetPurchaseSource,
+  listAssetDeadlines,
   listAssetDocuments,
   listAssetEvents,
   statusLabelByDatabase,
@@ -39,8 +40,9 @@ export async function GET(
     return Response.json({ message: "Không tìm thấy tài sản." }, { status: 404 });
   }
 
-  const [documents, events, purchaseSource, authorization] = await Promise.all([
+  const [documents, deadlines, events, purchaseSource, authorization] = await Promise.all([
     listAssetDocuments(id),
+    listAssetDeadlines(id),
     listAssetEvents(id),
     getAssetPurchaseSource(id),
     getAssetWriteAuthorization(id, context.space.id, context.session.user.id),
@@ -59,6 +61,7 @@ export async function GET(
         bytes: Number(document.bytes),
         createdAt: document.createdAt.toISOString(),
       })),
+      deadlines,
       events,
       purchaseSource: purchaseSource?.transaction.spaceId === context.space.id ? {
         expenseId: purchaseSource.transaction.id,

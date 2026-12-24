@@ -1,16 +1,20 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { BudgetBar } from "../../../src/components/budget";
 import { MonthSummaryCard, SpendingBar } from "../../../src/components/spending";
-import { EmptyNote, ErrorMessage, Section } from "../../../src/components/ui";
+import { Button, EmptyNote, ErrorMessage, Section, TextAction } from "../../../src/components/ui";
 import { apiFetch } from "../../../src/lib/api";
 import { formatCurrency, formatDayMonth } from "../../../src/lib/format";
 import type { SpendingReport } from "../../../src/lib/types";
+import { useActiveSpace } from "../../../src/lib/use-active-space";
 import { colors, listStyles, spacing } from "../../../src/theme";
 
 export default function SpendingSummaryScreen() {
+  const space = useActiveSpace();
+  const canManage = space !== null && space.role !== "viewer";
   const [month, setMonth] = useState<string | null>(null);
   const [report, setReport] = useState<SpendingReport | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -29,7 +33,8 @@ export default function SpendingSummaryScreen() {
     }
   }, [month]);
 
-  useEffect(() => { void load(); }, [load]);
+  // Tải lại khi quay về từ màn hình đặt ngân sách hoặc sửa khoản chi.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   function changeMonth(value: string) {
     setSelectedCategory("");
@@ -37,6 +42,7 @@ export default function SpendingSummaryScreen() {
     setMonth(value);
   }
 
+  const budgetItems = report?.budget ? [...(report.budget.total ? [report.budget.total] : []), ...report.budget.categories] : [];
   const canGoNext = report ? report.nextMonth <= report.currentMonth : false;
 
   return (
@@ -55,6 +61,14 @@ export default function SpendingSummaryScreen() {
       {!report ? (error ? null : <ActivityIndicator size="large" style={listStyles.loader} />) : (
         <>
           <MonthSummaryCard report={{ ...report, categories: [] }} />
+          {budgetItems.length > 0 ? (
+            <Section action={canManage ? <TextAction label="Sửa" onPress={() => router.push("/expenses/budget")} /> : undefined} title="Ngân sách">
+              {report.month !== report.currentMonth ? <Text style={styles.hint}>So với mức ngân sách đang đặt hiện nay.</Text> : null}
+              {budgetItems.map((item) => <BudgetBar currency={report.currency} item={item} key={item.category ?? ""} />)}
+            </Section>
+          ) : canManage && report.budget ? (
+            <Button icon="flag-outline" label="Đặt ngân sách tháng" onPress={() => router.push("/expenses/budget")} variant="secondary" />
+          ) : null}
           {report.count === 0 ? <EmptyNote>Chưa có khoản chi nào trong tháng này.</EmptyNote> : (
             <>
               <Section title="Theo nhóm chi">
@@ -97,6 +111,7 @@ export default function SpendingSummaryScreen() {
               ) : null}
             </>
           )}
+          <Button icon="download-outline" label="Xuất Excel, CSV" onPress={() => router.push(`/expenses/export?period=${report.month}`)} variant="secondary" />
         </>
       )}
     </ScrollView>

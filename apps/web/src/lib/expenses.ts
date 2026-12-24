@@ -65,10 +65,12 @@ export async function listExpensesForSpace(spaceId: string, options: { query?: s
     inArray(expenseItems.transactionId, transactions.map((transaction) => transaction.id)),
   );
 
+  const itemsByTransaction = Map.groupBy(items, (item) => item.transactionId);
+
   return transactions.map((transaction) => ({
     ...transaction,
     statusLabel: expenseStatusLabelByDatabase[transaction.status],
-    items: items.filter((item) => item.transactionId === transaction.id),
+    items: itemsByTransaction.get(transaction.id) ?? [],
   }));
 }
 

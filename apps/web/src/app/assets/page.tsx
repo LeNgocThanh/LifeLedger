@@ -192,7 +192,7 @@ export default async function AssetsPage({
         <section className="space-y-3">
           <div className="flex items-center justify-between px-1 text-sm">
             <strong className="font-medium">{assets.length} tài sản</strong>
-            <span className="text-muted-foreground">Sắp xếp theo cập nhật mới nhất</span>
+            <span className="flex items-center gap-4"><span className="text-muted-foreground hidden sm:inline">Sắp xếp theo cập nhật mới nhất</span><Link className="text-button" href="/export">Xuất Excel, CSV</Link></span>
           </div>
 
           <div className="space-y-3">

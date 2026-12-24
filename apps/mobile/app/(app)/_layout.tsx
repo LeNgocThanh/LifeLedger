@@ -53,6 +53,7 @@ export default function AppLayout() {
       <Stack.Screen name="assets/[id]/history/[eventId]/edit" options={{ title: "Chỉnh sửa lịch sử" }} />
       <Stack.Screen name="expenses/summary" options={{ title: "Chi tiêu theo tháng" }} />
       <Stack.Screen name="expenses/budget" options={{ title: "Ngân sách tháng" }} />
+      <Stack.Screen name="expenses/export" options={{ title: "Xuất dữ liệu" }} />
       <Stack.Screen name="expenses/recurring" options={{ title: "Khoản chi định kỳ" }} />
       <Stack.Screen name="expenses/new" options={{ title: "Ghi khoản chi" }} />
       <Stack.Screen name="expenses/[id]/edit" options={{ title: "Sửa khoản chi" }} />

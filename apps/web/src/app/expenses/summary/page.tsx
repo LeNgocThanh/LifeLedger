@@ -104,6 +104,8 @@ export default async function SpendingSummaryPage({ searchParams }: { searchPara
         </Card>
       ) : null}
 
+      <p className="text-right text-sm"><Link className="text-button" href={`/export?period=${month}`}>Xuất Excel, CSV</Link></p>
+
       {report.count === 0 ? (
         <Card className="text-muted-foreground p-6 text-center">Chưa có khoản chi nào trong {formatMonthLabel(month).toLowerCase()}.</Card>
       ) : (

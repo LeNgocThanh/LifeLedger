@@ -111,6 +111,7 @@ export default function SpendingSummaryScreen() {
               ) : null}
             </>
           )}
+          <Button icon="download-outline" label="Xuất Excel, CSV" onPress={() => router.push(`/expenses/export?period=${report.month}`)} variant="secondary" />
         </>
       )}
     </ScrollView>

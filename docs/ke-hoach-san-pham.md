@@ -718,6 +718,7 @@ Giai đoạn sau có thể triển khai:
 - Nhắc hạn bảo hành, bảo dưỡng và giấy tờ trên web và mobile.
 - Nhiều khoản chi phí và linh kiện trong một sự kiện.
 - Lịch sử dùng tiền theo dòng thời gian, mỗi giao dịch có nhiều mặt hàng hoặc dịch vụ.
+- Xuất dữ liệu không gian ra Excel hoặc CSV.
 - Ngân sách tháng chung và theo nhóm chi, cảnh báo khi sắp hết hoặc vượt.
 - Khoản chi định kỳ, nhắc khi đến kỳ và xác nhận từng kỳ trên web và mobile.
 - Tìm kiếm sâu trong giao dịch và liên kết mặt hàng với tài sản.

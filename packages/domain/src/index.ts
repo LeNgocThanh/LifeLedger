@@ -216,3 +216,36 @@ export function buildExpenseSuggestions(expenses: SuggestionSource[], limit = 6)
     .slice(0, limit)
     .map((group) => group.suggestion);
 }
+
+/** Bảng có thể xuất ra tệp. File Excel gồm tất cả, mỗi bảng một trang; CSV mỗi lần một bảng. */
+export const EXPORT_TABLES = [
+  { key: "expenses", label: "Khoản chi" },
+  { key: "assets", label: "Tài sản" },
+  { key: "events", label: "Lịch sử tài sản" },
+  { key: "deadlines", label: "Hạn giấy tờ" },
+] as const;
+
+export type ExportTableKey = (typeof EXPORT_TABLES)[number]["key"];
+
+/** `all`, một năm (YYYY) hoặc một tháng (YYYY-MM). */
+export function isExportPeriod(value: string) {
+  return value === "all" || /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(value);
+}
+
+/** Các khoảng thời gian hay dùng, tính từ tháng hiện tại; `extra` là tháng đang xem ở báo cáo. */
+export function listExportPeriods(currentMonth: string, extra?: string) {
+  const [year, month] = currentMonth.split("-").map(Number);
+  const previousMonth = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
+  const periods = [
+    { value: currentMonth, label: "Tháng này" },
+    { value: previousMonth, label: "Tháng trước" },
+    { value: String(year), label: `Năm ${year}` },
+    { value: String(year - 1), label: `Năm ${year - 1}` },
+    { value: "all", label: "Tất cả" },
+  ];
+  if (extra && isExportPeriod(extra) && !periods.some((period) => period.value === extra)) {
+    const [extraYear, extraMonth] = extra.split("-");
+    periods.unshift({ value: extra, label: extraMonth ? `Tháng ${Number(extraMonth)}/${extraYear}` : `Năm ${extraYear}` });
+  }
+  return periods;
+}
